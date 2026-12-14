@@ -1489,6 +1489,33 @@ const high=Math.round(s.disciples*q*.12),mid=Math.round(s.disciples*q*.5);
 const low=Math.round(s.disciples*.55);
 return`煉氣 ${low} · 築基 ${Math.max(0,s.disciples-low-mid-high)} · 結丹 ${mid} · 元嬰以上 ${high}`;
 }
+function diplomacyPanel(s){
+const me=S.playerId>=0?sectById(S.playerId):null;
+if(!me||!me.alive)return`<p class="hint">尚未執掌宗門，無法外交。點上方「執掌此宗」接掌 ${s.name} 後，即可在此宣戰／結盟／背叛／求和。</p>`;
+if(s.id===me.id)return`<p class="hint">你執掌 ${me.name}，在下方各宗門旁點宣戰／結盟／背叛／求和即可外交。</p>`;
+const r=getRel(me.id,s.id);
+const label=r.status==="war"?"⚔ 交戰":r.status==="ally"?"🤝 同盟":"和平";
+let btns="";
+if(r.status==="peace")btns=`<button data-rel="war" data-t="${s.id}">⚔ 向${s.name}宣戰</button><button data-rel="ally" data-t="${s.id}">🤝 與${s.name}結盟</button>`;
+else if(r.status==="ally")btns=`<button data-rel="betray" data-t="${s.id}" class="danger">🗡️ 背叛${s.name}</button>`;
+else btns=`<button data-rel="peace" data-t="${s.id}">🕊️ 向${s.name}求和</button>`;
+return`<div class="rel" style="margin-bottom:8px"><b>你的宗門 ${me.name}</b> 與 ${s.name}：${label} ${btns}</div>`;
+}
+function doDiplomacy(act,target){
+const me=S.playerId>=0?sectById(S.playerId):null;
+if(!me||!target||target.id===me.id)return;
+if(act==="war")declareWar(me,target,"宗主親征");
+else if(act==="ally"){
+if(Math.random()<.65)formAlliance(me,target);
+else log(`${target.name} 婉拒了 ${me.name} 的結盟提議。`);
+}
+else if(act==="betray")betray(me,target);
+else if(act==="peace"){
+if(warPower(me)>warPower(target)*.6||Math.random()<.5){setRel(me.id,target.id,"peace");log(`${me.name} 與 ${target.name} 停戰講和。`,"ally")}
+else log(`${target.name} 拒絕求和，誓要滅了 ${me.name}！`,"war");
+}
+saveGame();renderAll();
+}
 function renderDetail(){
 const s=sectById(S.selectedId);
 if(!s){$("detail").innerHTML=`<p class="hint">尚未選中宗門。</p>`;return}
@@ -1528,26 +1555,15 @@ ${s.vassalOf>=0&&sectById(s.vassalOf)?`<dt>附屬</dt><dd>👑 附屬於 ${sectB
 <dt>立宗</dt><dd>天道 ${s.founded} 年</dd>
 </dl>
 <h2 style="margin-top:12px">外 交</h2>
+${diplomacyPanel(s)}
 <div class="rel">${rels||"天下已無其他宗門。"}</div>`;
 const to=$("takeOverBtn");if(to)to.addEventListener("click",()=>{S.playerId=s.id;S.mode="play";log(`你接掌 ${s.name}，外交與宗門大計由你定奪。`,"big");renderAll()});
 const sp=$("spectateBtn");if(sp)sp.addEventListener("click",()=>{S.playerId=-1;S.mode="spectate";renderAll()});
-document.querySelectorAll("[data-rel]").forEach(btn=>{
-btn.addEventListener("click",()=>{
-const target=sectById(+btn.dataset.t);if(!target)return;
-const act=btn.dataset.rel;
-if(act==="war")declareWar(s,target,"宗主親征");
-else if(act==="ally"){
-if(Math.random()<.65)formAlliance(s,target);
-else log(`${target.name} 婉拒了 ${s.name} 的結盟提議。`);
-}
-else if(act==="betray")betray(s,target);
-else if(act==="peace"){
-if(warPower(s)>warPower(target)*.6||Math.random()<.5){setRel(s.id,target.id,"peace");log(`${s.name} 與 ${target.name} 停戰講和。`,"ally")}
-else log(`${target.name} 拒絕求和，誓要滅了 ${s.name}！`,"war");
-}
-renderAll();
-});
-});
+if(!window._relDelegated){window._relDelegated=true;
+document.getElementById("detail").addEventListener("click",e=>{
+const btn=e.target.closest("[data-rel]");if(!btn)return;
+doDiplomacy(btn.dataset.rel,sectById(+btn.dataset.t));
+});}
 }
 function renderLog(){
 $("log").innerHTML=S.log.slice(0,90).map(e=>
@@ -1751,7 +1767,9 @@ $("dateLine").textContent=S.started
 ?`天道 ${S.year} 年 ${S.month} 月 · 存活宗門 ${alive.length}${dynasties.length?` · 仙朝 ${dynasties.map(d=>d.name+"("+d.state+")").join("、")}`:""}`
 :"尚未開天";
 $("pauseBtn").textContent=S.paused?"▶ 繼續":"⏸ 暫停";
-drawMap();renderRanking();renderDetail();renderLog();renderActions();
+drawMap();renderRanking();
+if(Date.now()>(window._uiHoldUntil||0)){renderDetail();renderActions()}
+renderLog();
 const rl=$("rogueList");
 if(rl)rl.innerHTML=[...(S.rogues||[])].sort((a,b)=>roguePower(b)-roguePower(a)).map((r,i)=>
 `<div class="rankrow"><span class="nm">${i<5?"🧙":""} ${r.name}</span><span class="badge">${REALMS[r.realm]}</span><span class="stat">${Math.round(r.age)}歲</span></div>`).join("")||`<p class="hint">天下暫無散修。</p>`;
@@ -1813,6 +1831,7 @@ if(owner){S.selectedId=owner.id;renderRanking();renderDetail();drawMap()}
 $("legend").innerHTML=Object.values(TERRAIN).map(t=>
 `<span><i style="background:${t.color}"></i>${t.name}</span>`).join("");
 
+["detail","actions"].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener("pointerdown",()=>{window._uiHoldUntil=Date.now()+1500},true)});
 /* 主循環 */
 let lastLoopAt=Date.now();
 setInterval(()=>{
