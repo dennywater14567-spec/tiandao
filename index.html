@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>天道 · 宗門爭霸</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d1117;--panel:#161d27;--panel2:#1c2534;--line:#2c3a4f;--gold:#d4af37;--gold2:#f0d47a;--text:#e8e2d0;--muted:#9aa7b8;--red:#e05252;--green:#5fc97a;--blue:#5aa7e0}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1d2a3d,var(--bg));color:var(--text);font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;min-height:100vh}
+header{padding:14px 16px 6px;text-align:center}
+header h1{margin:0;font-size:34px;letter-spacing:14px;color:var(--gold2);text-shadow:0 0 24px rgba(212,175,55,.35)}
+header p{margin:4px 0 0;color:var(--muted);font-size:13px;letter-spacing:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:10px 12px 30px}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.panel h2{margin:0 0 8px;font-size:16px;color:var(--gold2);letter-spacing:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:inherit;background:#243145;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--gold);color:var(--gold2)}
+button.on{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:700}
+button.big{background:linear-gradient(180deg,#e8c95c,#b8932a);color:#1a1405;font-weight:800;font-size:16px;padding:10px 26px;letter-spacing:4px;border:none}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.danger{border-color:#6e2b2b}button.danger:hover{border-color:var(--red);color:#ff9a9a}
+input[type=range]{accent-color:var(--gold);width:170px}
+input[type=text]{background:#0f1622;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:inherit;width:130px}
+label{font-size:14px;color:var(--muted)}
+#sectCountVal{color:var(--gold2);font-weight:700;font-size:18px;min-width:52px;display:inline-block}
+.main{display:flex;gap:12px;align-items:flex-start}
+.mapbox{flex:1 1 62%;min-width:0}
+.side{flex:1 1 34%;min-width:290px}
+canvas{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#0a1420;cursor:pointer}
+#cellInfo{font-size:13px;color:var(--muted);margin-top:8px;min-height:20px;line-height:1.6}
+#cellInfo b{color:var(--gold2)}
+.legend{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid rgba(255,255,255,.25)}
+#dateLine{font-size:17px;color:var(--gold2);letter-spacing:2px}
+.rankrow{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent;font-size:13.5px}
+.rankrow:hover{background:#212d42}
+.rankrow.sel{border-color:var(--gold);background:#26334a}
+.dot{width:13px;height:13px;border-radius:50%;flex:none;border:1.5px solid rgba(255,255,255,.6)}
+.rankrow .nm{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:11px;padding:1px 7px;border-radius:20px;border:1px solid var(--gold);color:var(--gold2);flex:none}
+.badge.strong{background:#7a1f1f;border-color:#ff7a7a;color:#ffd7d7}
+.badge.decline{background:#333;border-color:#888;color:#bbb}
+.badge.dead{border-color:#555;color:#777}
+.stat{color:var(--muted);font-size:12px;flex:none;text-align:right;line-height:1.35}
+#log{height:230px;overflow-y:auto;font-size:13px;line-height:1.75;padding-right:4px}
+#log .t{color:var(--muted);font-size:11.5px;margin-right:6px}
+#log .big{color:var(--gold2);font-weight:700}
+#log .war{color:#ff9a9a}#log .ally{color:#9ad1ff}#log .bad{color:#c9a0ff}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.rel{font-size:13px;line-height:1.9}
+.rel button{padding:2px 10px;font-size:12.5px;margin-left:6px}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.7}
+.scrollbox{max-height:340px;overflow-y:auto}
+@media(max-width:860px){.main{flex-direction:column}.mapbox,.side{width:100%}header h1{font-size:27px;letter-spacing:9px}}
+</style>
+</head>
+<body>
+<header>
+<h1>天道</h1>
+<p>宗門爭霸 · 仙朝興衰 · 凡人修仙</p>
+</header>
+<div class="wrap">
+
+<div class="panel" id="setupPanel">
+<h2>開 天 辟 地</h2>
+<div class="row">
+<label>初始宗門</label>
+<input type="range" id="sectCount" min="5" max="25" value="16">
+<span id="sectCountVal">16 宗</span>
+<label>地圖種子</label>
+<input type="text" id="seedInput" placeholder="留空隨機">
+<button id="modeSpectate" class="on">觀天道（旁觀）</button>
+<button id="modePlay">執掌一宗</button>
+<button id="modeRogue">🧙 散修人生</button>
+<button id="modeSubject">🏛️ 臣子人生</button>
+<button class="big" id="startBtn">開天辟地</button>
+<button id="continueBtn" style="display:none">繼續上次存檔</button>
+</div>
+<p class="hint">分形雜訊生成大陸：山脈、平原、高原、台地、丘陵、小溪、河流、海洋、深海、淵海，各有地名。宗門會自行擴張、打仗、結盟、背叛；滅掉 5 個宗門者晉升<b style="color:var(--gold2)">仙朝</b>。所有宗門都有三態——<b>平日</b>無加成、<b>強盛</b>戰力 ×2.2（仙朝 ×3.5）、<b>衰落</b>戰力暴跌、鄰宗趁火打劫、城市變山寨。仙朝雖強，卻會被周圍宗門結盟圍攻猛打，衰落時更群起而誅之、大分裂為多方勢力。修仙境界依《凡人修仙傳》：煉氣→築基→結丹→元嬰→化神→煉虛→合體→大乘→渡劫。</p>
+</div>
+
+<div class="main">
+<div class="mapbox">
+<div class="panel">
+<div class="row" style="justify-content:space-between">
+<span id="dateLine">尚未開天</span>
+<span class="row">
+<button id="pauseBtn">⏸ 暫停</button>
+<button data-speed="1" class="speedBtn">1×</button>
+<button data-speed="3" class="speedBtn on">3×</button>
+<button data-speed="10" class="speedBtn">10×</button>
+<button data-speed="30" class="speedBtn">30×</button>
+<button id="stepBtn">推演一月</button>
+</span>
+</div>
+<div class="row" style="margin-top:8px">
+<button id="viewFaction" class="on">勢力圖</button>
+<button id="viewTerrain">地形圖</button>
+<button id="labelBtn" class="on">地名</button>
+<button id="newBtn">重新開天</button>
+<span class="hint" id="saveHint"></span>
+</div>
+</div>
+<canvas id="map" width="912" height="600"></canvas>
+<div id="cellInfo">點地圖任一格，看地名、地形與歸屬；點右側宗門看詳情。</div>
+<div class="legend" id="legend"></div>
+<div class="panel" style="margin-top:12px">
+<h2>天 道 紀 事</h2>
+<div id="log"></div>
+</div>
+</div>
+
+<div class="side">
+<div class="panel">
+<h2>宗 門 榜</h2>
+<div class="scrollbox" id="ranking"></div>
+</div>
+<div class="panel">
+<h2>散 修 榜</h2>
+<div class="scrollbox" id="rogueList" style="max-height:220px"></div>
+</div>
+<div class="panel" id="detailPanel">
+<h2>宗 門 詳 情</h2>
+<div id="detail"><p class="hint">尚未選中宗門。</p></div>
+</div>
+<div class="panel" id="actionPanel">
+<h2 id="actionTitle">天 道 干 預</h2>
+<div id="actions" class="row"></div>
+<p class="hint" id="actionHint"></p>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+"use strict";
+/* ============ 基礎工具 ============ */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const randi=(a,b)=>Math.floor(rand(a,b+1));
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+function mulberry32(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ============ 凡人修仙傳境界 ============ */
+const REALMS=["煉氣","築基","結丹","元嬰","化神","煉虛","合體","大乘","渡劫"];
+const REALM_MULT=[1,3,9,27,80,240,700,2000,6000];
+const REALM_LIFE=[100,200,500,1000,2000,5000,10000,30000,100000];
+const REALM_BREAK=[.16,.11,.07,.045,.028,.016,.009,.004,0]; // 每年突破機率
+
+/* ============ 地形 ============ */
+const W=76,H=50,CELL=12;
+const TERRAIN={
+ abyss:{name:"淵海",color:"#0a1e3d",qi:0,def:1,land:false},
+ deep:{name:"深海",color:"#123a6b",qi:1,def:1,land:false},
+ ocean:{name:"海洋",color:"#1d5f8a",qi:2,def:1,land:false},
+ stream:{name:"小溪",color:"#4fa8a0",qi:7,def:1.05,land:true},
+ river:{name:"河流",color:"#2e7fc2",qi:8,def:1.12,land:true},
+ plain:{name:"平原",color:"#8fae5a",qi:4,def:1,land:true},
+ hill:{name:"丘陵",color:"#b3a05e",qi:5,def:1.18,land:true},
+ mesa:{name:"台地",color:"#c08a4e",qi:6,def:1.25,land:true},
+ plateau:{name:"高原",color:"#9a7d5c",qi:6,def:1.3,land:true},
+ mountain:{name:"山脈",color:"#7d7d88",qi:10,def:1.45,land:true}
+};
+const REGION_PREFIX=["青冥","落霞","玄天","滄瀾","雲夢","蒼梧","昆侖","蓬萊","歸墟","忘川","星隕","龍淵","鳳棲","寒霜","赤炎","紫霄","碧落","黃泉","太虛","凌霄","霧隱","雷澤","冰魄","炎陽","月華","九幽","天涯","霜天","煙雨","孤鴻","斷腸","聽雪","望海","沉星","燭龍","白澤","麒麟","玄武","朱雀","青龍"];
+const idx=(x,y)=>y*W+x;
+const inMap=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+
+/* 分形雜訊（fBm 值雜訊） */
+function makeNoise(rng){
+ const perm=new Uint8Array(512),p=[...Array(256).keys()];
+ for(let i=255;i>0;i--){const j=Math.floor(rng()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+ for(let i=0;i<512;i++)perm[i]=p[i&255];
+ const val=(ix,iy)=>perm[(perm[ix&255]+iy)&255]/255;
+ const smooth=t=>t*t*(3-2*t);
+ function noise(x,y){
+  const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+  const a=val(ix,iy),b=val(ix+1,iy),c=val(ix,iy+1),d=val(ix+1,iy+1);
+  const u=smooth(fx),v=smooth(fy);
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+ }
+ return function fbm(x,y,oct){
+  let sum=0,amp=.5,f=1,norm=0;
+  for(let o=0;o<oct;o++){sum+=amp*noise(x*f,y*f);norm+=amp;amp*=.5;f*=2.03}
+  return sum/norm; // 0..1
+ };
+}
+
+function genMap(seed){
+ const rng=mulberry32(seed);
+ const fbm=makeNoise(rng),fbm2=makeNoise(rng),fbm3=makeNoise(rng);
+ const cells=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const nx=x/W,ny=y/H;
+  let e=(fbm(nx*4.2,ny*4.2,5)*2-1)*1.55;              // 主高度（放大起伏，確保山脈/高原）
+  e+= (fbm2(nx*11,ny*11,4)*2-1)*.30;                 // 細節
+  const dx=nx-.5,dy=ny-.5;
+  e+=0.16-Math.pow(Math.sqrt(dx*dx+dy*dy)*1.45,2.4)*.62; // 抬升陸地、邊緣沉海，形成大陸
+  const moist=fbm3(nx*5+9,ny*5+9,4);
+  const ridge=1-Math.abs(fbm2(nx*6+31,ny*6+31,4)*2-1); // 河道脊線
+  let t;
+  if(e<-0.66)t="abyss";
+  else if(e<-0.42)t="deep";
+  else if(e<-0.10)t="ocean";
+  else if(e<0.34&&ridge>0.935&&moist>0.42)t="river";
+  else if(e<0.42&&ridge>0.905&&moist>0.5)t="stream";
+  else if(e>0.58)t="mountain";
+  else if(e>0.42)t=moist>0.44?"plateau":"mesa";
+  else if(e>0.30)t=moist<0.4?"mesa":"hill";
+  else if(e>0.15)t="hill";
+  else t="plain";
+  cells.push({t,o:-1,r:-1,e:+e.toFixed(3)});
+ }
+ /* 地區命名：同地形連通域 */
+ const regions=[],usedNames=new Set(),seen=new Uint8Array(W*H);
+ const nameRng=mulberry32(seed^0x9e3779b9);
+ for(let i=0;i<W*H;i++){
+  if(seen[i])continue;
+  const t=cells[i].t,stack=[i],comp=[];seen[i]=1;
+  while(stack.length){const c=stack.pop();comp.push(c);const cx=c%W,cy=(c/W)|0;
+   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx2=cx+dx,ny2=cy+dy;
+    if(inMap(nx2,ny2)){const ni=idx(nx2,ny2);if(!seen[ni]&&cells[ni].t===t){seen[ni]=1;stack.push(ni)}}}}
+  const minSize=TERRAIN[t].land?7:22;
+  let name=null,lx=0,ly=0;
+  comp.forEach(c=>{lx+=c%W;ly+=(c/W)|0});
+  lx=Math.round(lx/comp.length);ly=Math.round(ly/comp.length);
+  if(comp.length>=minSize){
+   for(let tries=0;tries<60&&!name;tries++){
+    const cand=REGION_PREFIX[Math.floor(nameRng()*REGION_PREFIX.length)]+TERRAIN[t].name;
+    if(!usedNames.has(cand))name=cand;
+   }
+   if(!name)name=REGION_PREFIX[regions.length%REGION_PREFIX.length]+(regions.length+1)+TERRAIN[t].name;
+   usedNames.add(name);
+  }
+  const rid=regions.length;
+  regions.push({name,t,x:lx,y:ly,size:comp.length});
+  comp.forEach(c=>cells[c].r=rid);
+ }
+ return{cells,regions};
+}
+
+/* ============ 宗門 ============ */
+const SECT_NAMES=["黃楓谷","掩月宗","靈獸山","清虛門","化刀塢","天闕堡","巨劍門","鬼靈門","合歡宗","御靈宗","魔焰門","千幻宗","落雲宗","古劍門","百巧院","太一門","天魔宗","萬法門","星宮","小極宮","冰海門","血色教","陰羅宗","正陽門","浩然閣","天符門","傀儡宗","蟲魔教","毒聖門","劍修盟","丹鼎派","器靈宗","陣法門","御劍山莊","聽雨樓","望月宮","寒冰谷","烈火教","青木門","厚土宗","銳金門","弱水宮","雷音寺","風行宗","影殺樓","百花宮","萬獸山","天機閣","玄陰教","純陽宮"];
+const SURNAMES="韓李王張劉陳楊黃周吳徐孫胡朱高林何郭馬羅梁宋鄭謝唐馮于董蕭程曹袁鄧許傅沈曾彭呂蘇盧蔣蔡賈丁魏薛葉閻余潘杜戴夏鍾汪田任姜范方石姚譚廖鄒熊金陸郝孔白崔康毛邱秦江史顧侯邵孟龍萬段雷錢湯尹黎易常武莫賀賴龔文";
+const GIVEN="立飛羽雲天玄靈清虛無極長生逍遙子墨白青玄真人道緣塵風月雪劍心無痕不敗求敗獨孤東方西門南宮北冥慕容上官令狐";
+function leaderName(){return pick(SURNAMES.split(""))+pick(GIVEN.split(""))+(Math.random()<.4?pick(GIVEN.split("")):"")}
+function sectColor(i,n){return `hsl(${Math.round(i*360/Math.max(n,1)+rand(-8,8))},62%,52%)`}
+
+let S=null; // 全域狀態
+const DEMONIC_NAMES=["鬼靈門","合歡宗","魔焰門","天魔宗","血色教","陰羅宗","蟲魔教","毒聖門","玄陰教","影殺樓","御靈宗","千幻宗"];
+function initialCamp(name){
+if(DEMONIC_NAMES.includes(name))return "魔";
+return Math.random()<.15?"魔":"正";
+}
+const FAMOUS_TITLES=["劍仙","丹王","陣法大師","雷修","體修","符師","傀儡師","蟲修","毒修","冰仙子","火真人","劍魔","琴仙","酒仙","算無遺策"];
+function genFamous(s){
+const list=[];
+const n=randi(0,2)+(s.leader&&s.leader.realm>=4?1:0)+(Math.random()<.3?1:0);
+for(let i=0;i<n;i++)list.push({name:leaderName(),realm:randi(3,5),title:pick(FAMOUS_TITLES),age:randi(80,600)});
+return list;
+}
+function famousPower(s){
+return (s.famous||[]).reduce((a,f)=>a+REALM_MULT[f.realm]*1.2+8,0);
+}
+function addWanted(s,amount,why){
+if(!s.alive)return;
+s.wanted=clamp((s.wanted||0)+amount,0,160);
+if(s.camp==="正"&&s.wanted>=100){
+s.camp="魔";s.wanted=60;s.morale=clamp(s.morale-15,5,100);
+log(`【墮入魔道】${s.name} 通緝值爆表（${why||"惡名昭彰"}），被正道除名，正式墮入魔教！`,"bad");
+for(const n of neighborsOf(s.id)){
+if(n.camp==="正"&&getRel(s.id,n.id).status==="peace"&&Math.random()<.6)
+declareWar(n,s,"魔教人人得而誅之");
+}
+}
+}
+function newSect(name,color,capital,opts={}){
+const realm=opts.realm??(Math.random()<.12?4:Math.random()<.45?3:2); // 化神/元嬰/結丹
+return{
+id:S.nextId++,name,color,capital,alive:true,
+disciples:opts.disciples??randi(1200,4200),
+stones:opts.stones??randi(3000,15000),
+leader:{name:leaderName(),realm,age:randi(60,300)},
+elders:opts.elders??randi(4,18),
+morale:randi(55,85),kills:0,isDynasty:false,state:opts.state||(Math.random()<.7?"平日":Math.random()<.55?"強盛":"衰落"),
+stateUntil:S.tick+randi(30,72),founded:S.year,prestige:randi(20,60),
+buffUntil:0,lastAttacker:-1,warMonths:0,cd:{},fleet:opts.fleet??randi(5,25),camp:opts.camp||initialCamp(name),wanted:opts.wanted||0,famous:[],bag:{artifacts:[],techniques:[]},alchemists:randi(0,3),vassalOf:-1
+};
+}
+function aliveSects(){return S.sects.filter(s=>s.alive)}
+function sectById(id){return S.sects.find(s=>s.id===id)}
+function buildGeo(){
+const byOwner={},counts={},neighbors={},coastal={};
+S.cells.forEach((c,i)=>{if(c.o>=0){(byOwner[c.o]=byOwner[c.o]||[]).push(i);counts[c.o]=(counts[c.o]||0)+1}});
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+const c=S.cells[idx(x,y)];if(c.o<0)continue;
+for(const[dx,dy]of[[1,0],[0,1]]){
+if(!inMap(x+dx,y+dy))continue;
+const o=S.cells[idx(x+dx,y+dy)].o;
+if(o>=0&&o!==c.o){
+(neighbors[c.o]=neighbors[c.o]||new Set()).add(o);
+(neighbors[o]=neighbors[o]||new Set()).add(c.o);
+}
+}
+for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])
+if(inMap(x+dx,y+dy)&&!TERRAIN[S.cells[idx(x+dx,y+dy)].t].land){(coastal[c.o]=coastal[c.o]||[]).push(idx(x,y));break}
+}
+S._geo={tick:S.tick,byOwner,counts,neighbors,coastal};
+}
+function geoFresh(){return S._geo&&S._geo.tick===S.tick}
+function territoryCounts(){
+if(geoFresh())return S._geo.counts;
+const c={};for(const cell of S.cells)if(cell.o>=0)c[cell.o]=(c[cell.o]||0)+1;return c;
+}
+function basePower(s,counts){
+counts=counts||territoryCounts();
+const land=counts[s.id]||0;
+return s.disciples/50+land*1.25+REALM_MULT[s.leader.realm]*2.2+s.elders*3.2+s.morale*.35+famousPower(s);
+}
+const CONFIG={novaMult:2.05,novaSeconds:15,strongMult:2.2,declineMult:.4,dynastyStrongMult:3.5,righteousMult:1.6,demonicMult:1.5,counterPenalty:.2,counterChanceBase:.15,artifactChance:.05,techniqueChance:.05,alchemistIncome:3000};
+function isNova(s){return !!(s.novaUntil&&Date.now()<s.novaUntil)}
+function grantNova(s,seconds=CONFIG.novaSeconds){s.novaUntil=Date.now()+seconds*1000}
+function isStrongTimed(s){return !!(s.strongUntil&&Date.now()<s.strongUntil)}
+function grantStrong(s,seconds=15){const start=Math.max(Date.now(),s.novaUntil||0);s.strongUntil=Math.max(s.strongUntil||0,start+seconds*1000)} // 反殺強盛排在新星結束後，不與新星重疊吃掉
+function stateMult(s){
+if(isNova(s))return CONFIG.novaMult; // 新星（已調弱：站得住但不再碾壓）
+if(isStrongTimed(s))return s.isDynasty?CONFIG.dynastyStrongMult:CONFIG.strongMult;
+if(s.state==="強盛")return s.isDynasty?CONFIG.dynastyStrongMult:CONFIG.strongMult;
+if(s.state==="衰落")return s.isDynasty?1/3:CONFIG.declineMult;
+return 1; // 平日無效果
+}
+function warPower(s,counts){
+return basePower(s,counts)*(stateMult(s))*(s.camp==="魔"?CONFIG.demonicMult:CONFIG.righteousMult)*(1+Math.min(.5,((s.bag&&s.bag.artifacts.length)||0)*.1))*(S.tick<s.buffUntil?1.3:1)*(S.tick<(s.debuffUntil||0)?.55:1)*((s.counterDebuffUntil&&Date.now()<s.counterDebuffUntil)?(1-CONFIG.counterPenalty):1);
+}
+function isCoastal(id){ // 領地是否臨海
+if(geoFresh()&&S._geo.byOwner[id])return (S._geo.coastal[id]||[]).length>0;
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+if(S.cells[idx(x,y)].o!==id)continue;
+for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])
+if(inMap(x+dx,y+dy)&&!TERRAIN[S.cells[idx(x+dx,y+dy)].t].land)return true;
+}
+return false;
+}
+function coastalCellsOf(id){ // 該宗臨海的領地格（登陸目標）
+if(geoFresh()&&S._geo.byOwner[id])return (S._geo.coastal[id]||[]).filter(i=>S.cells[i].o===id);
+const out=[];
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+const i=idx(x,y);if(S.cells[i].o!==id)continue;
+for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])
+if(inMap(x+dx,y+dy)&&!TERRAIN[S.cells[idx(x+dx,y+dy)].t].land){out.push(i);break}
+}
+return out;
+}
+function navalPower(s){return (s.fleet||0)*(1+s.leader.realm*.18)*stateMult(s)}
+function relKey(a,b){return a<b?a+"|"+b:b+"|"+a}
+function getRel(a,b){return S.rel[relKey(a,b)]||{status:"peace",since:0,hate:0}}
+function setRel(a,b,status){
+S.rel[relKey(a,b)]={status,since:S.tick,hate:getRel(a,b).hate+(status==="war"?20:0)};
+}
+function neighborsOf(id){
+if(geoFresh()&&S._geo.byOwner[id])
+return[...(S._geo.neighbors[id]||[])].map(sectById).filter(s=>s&&s.alive);
+const set=new Set();
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+const c=S.cells[idx(x,y)];if(c.o!==id)continue;
+for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+if(!inMap(x+dx,y+dy))continue;
+const o=S.cells[idx(x+dx,y+dy)].o;
+if(o>=0&&o!==id)set.add(o);
+}
+}
+return[...set].map(sectById).filter(s=>s&&s.alive);
+}
+function borderCells(id,targetOwner){ // id 的邊境格（鄰接 targetOwner，-2=任意非己陸地）
+const out=[];
+const owned=geoFresh()&&S._geo.byOwner[id]?S._geo.byOwner[id]:null;
+const scan=owned||S.cells.map((c,i)=>i);
+for(const i of scan){
+const x=i%W,y=(i/W)|0;
+const c=S.cells[i];if(c.o!==id)continue;
+for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+if(!inMap(x+dx,y+dy))continue;
+const n=S.cells[idx(x+dx,y+dy)];
+if(!TERRAIN[n.t].land)continue;
+if(targetOwner===-2?(n.o!==id):(n.o===targetOwner)){out.push(idx(x+dx,y+dy));break}
+}
+}
+return out;
+}
+function log(msg,cls=""){
+S.log.unshift({y:S.year,m:S.month,msg,cls});
+if(S.log.length>240)S.log.length=240;
+}
+
+/* ============ 開局 ============ */
+const CITY_SUFFIX=["城","府","鎮","坊市","港","關"];
+function genCities(seed){
+const rng=mulberry32((seed^0xC17)>>>0);
+const cities=[],used=new Set();
+const candidates=[];
+S.cells.forEach((c,i)=>{
+if(!TERRAIN[c.t].land||c.t==="mountain")return;
+let score=TERRAIN[c.t].qi;
+for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+const x=i%W+dx,y=((i/W)|0)+dy;
+if(inMap(x,y)&&!TERRAIN[S.cells[idx(x,y)].t].land)score+=4; // 臨海加分
+}
+candidates.push({i,score:score+rng()*6});
+});
+candidates.sort((a,b)=>b.score-a.score);
+for(const cand of candidates){
+if(cities.length>=30)break;
+const x=cand.i%W,y=(cand.i/W)|0;
+if(cities.some(c=>Math.hypot(c.cell%W-x,((c.cell/W)|0)-y)<6))continue;
+let name=null;
+for(let t=0;t<40&&!name;t++){
+const n=REGION_PREFIX[Math.floor(rng()*REGION_PREFIX.length)]+CITY_SUFFIX[Math.floor(rng()*CITY_SUFFIX.length)];
+if(!used.has(n))name=n;
+}
+if(!name)continue;
+used.add(name);
+cities.push({cell:cand.i,name,prosperity:randi(40,100),bandit:null});
+}
+return cities;
+}
+function newGame(sectCount,seed,mode,doSave=true){
+const{ cells,regions}=genMap(seed);
+S={seed,cells,regions,sects:[],rel:{},year:1,month:1,tick:0,log:[],
+mode,playerId:-1,selectedId:-1,view:"faction",labels:true,cities:[],
+speed:3,paused:false,started:true,nextId:1,ended:false};
+const rng=mulberry32(seed^0x51ab);
+const landCells=[];
+cells.forEach((c,i)=>{if(TERRAIN[c.t].land&&c.t!=="mountain")landCells.push(i)});
+/* 選山門：彼此拉開距離，偏好靈氣高處 */
+const capitals=[];
+// 山門須落在夠大的陸塊上，避免開局被擠在小島/半島
+const landNear=i=>{const x=i%W,y=(i/W)|0;let n=0;
+for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++)
+if(inMap(x+dx,y+dy)&&TERRAIN[cells[idx(x+dx,y+dy)].t].land)n++;
+return n};
+let candidates=landCells.filter(i=>landNear(i)>=52);
+if(candidates.length<sectCount*3)candidates=landCells.filter(i=>landNear(i)>=38);
+if(candidates.length<sectCount)candidates=landCells;
+let guard=0;
+while(capitals.length<sectCount&&guard++<6000){
+const i=candidates[Math.floor(rng()*candidates.length)];
+if(capitals.includes(i))continue;
+const x=i%W,y=(i/W)|0;
+const minDist=guard<3000?(sectCount>18?8:sectCount>12?10:13):6;
+if(capitals.some(c=>Math.hypot(c%W-x,((c/W)|0)-y)<minDist))continue;
+capitals.push(i);
+}
+while(capitals.length<sectCount){
+const i=candidates[Math.floor(rng()*candidates.length)];
+if(!capitals.includes(i))capitals.push(i);
+}
+const names=[...SECT_NAMES].sort(()=>rng()-.5);
+capitals.forEach((cap,i)=>{
+const s=newSect(names[i%names.length],sectColor(i,sectCount),cap);
+s.famous=genFamous(s);S.sects.push(s);cells[cap].o=s.id;
+});
+/* 初始領地：BFS 擴張 */
+const target=Math.max(16,Math.floor(landCells.length/sectCount*.55));
+for(let round=0;round<target;round++){
+for(const s of S.sects){
+const frontier=borderCells(s.id,-1);
+if(frontier.length)cells[pick(frontier)].o=s.id;
+}
+}
+S.cities=genCities(seed);S.rogues=genRogues(seed);S.nextCampWar=randi(72,144);
+S.secretRealms=genSecretRealms(seed);
+if(mode==="rogue"){const land=[];S.cells.forEach((c,i)=>{if(TERRAIN[c.t].land)land.push(i)});
+S.playerRogue={name:leaderName(),realm:0,exp:0,stones:500,cell:pick(land),age:18,bag:{artifacts:[],techniques:[]}};
+log(`🧙 你是一介散修 ${S.playerRogue.name}，煉氣期出道，天下之大任你闖蕩。修煉、探秘境、拜宗門或自立門戶，皆由你定。`,"big")}
+if(mode==="subject"&&S.sects.length){const home=S.sects[0];
+S.playerSubject={sectId:home.id,name:leaderName(),realm:1,rank:"內門弟子",contribution:0,stones:300,exp:0,age:20};
+log(`🏛️ 你拜入 ${home.name}，為內門弟子 ${S.playerSubject.name}。修煉晉升、立功受賞，終有一日或可問鼎長老乃至宗主之位。`,"big")}
+if(mode==="play"&&S.sects.length)S.playerId=S.sects[0].id;
+S.selectedId=S.playerId>=0?S.playerId:(S.sects[0]?.id??-1);
+log(`天道開闢，${sectCount} 大宗門立於大陸之上，${S.cities.length} 座城市散布大陸，靈氣復甦，群雄並起。`,"big");
+log(`各宗宗主多為結丹、元嬰修士，偶有化神老怪坐鎮。滅五宗者，可立仙朝。`);
+saveGame();renderAll();
+}
+
+/* ============ 滅門與仙朝 ============ */
+function destroySect(victim,killerId,reason){
+if(!victim.alive)return;
+victim.alive=false;
+if(killerId<0){ // 功勞歸奪地最多的進攻者
+let best=-1,bd=0;
+for(const o of S.sects){if(o.alive&&o.id!==victim.id&&(o.damage?.[victim.id]||0)>bd){bd=o.damage[victim.id];best=o.id}}
+killerId=best>=0?best:victim.lastAttacker;
+}
+const killer=killerId>=0?sectById(killerId):null;
+for(const c of S.cells)if(c.o===victim.id)c.o=killer&&killer.alive?killer.id:-1;
+/* 同盟/戰爭關係清零 */
+for(const k of Object.keys(S.rel)){
+const[a,b]=k.split("|").map(Number);
+if(a===victim.id||b===victim.id)delete S.rel[k];
+}
+if(killer&&killer.alive){
+killer.kills++;
+killer.stones+=Math.round(victim.stones*.6);
+killer.disciples+=Math.round(victim.disciples*.28);killer.buffUntil=S.tick+12;
+killer.prestige+=12;
+log(`${killer.name} 攻破 ${victim.name} 山門，${victim.leader.name} 隕落，${victim.name} 自此除名！（${killer.name} 已滅 ${killer.kills} 宗）`,"big");
+if(killer.kills>=5&&!killer.isDynasty)ascendDynasty(killer);
+}else{
+log(`${victim.name} ${reason||"氣數已盡"}，宗門崩解，弟子四散。`,"bad");
+}
+if(S.playerId===victim.id)log("你執掌的宗門已滅門。可在宗門榜點另一宗，於詳情中改執掌之，或觀天道。","bad");
+S._geo=null; // 領地易主後地圖快取失效
+checkEnd();
+}
+function ascendDynasty(s){
+s.isDynasty=true;s.state="平日";s.stateUntil=S.tick+randi(36,60);
+const oldName=s.name;
+s.name=oldName.replace(/(宗|門|谷|宮|殿|閣|教|盟|堡|塢|院|山莊|樓|寺|派)$/,"")+"仙朝";
+s.disciples=Math.round(s.disciples*1.2);s.fleet=(s.fleet||0)+30;
+s.stones+=8000;s.morale=90;s.prestige+=25;
+if(s.leader.realm<7){s.leader.realm++;log(`${s.leader.name} 借立朝氣運突破至${REALMS[s.leader.realm]}期！`,"big")}
+log(`${oldName} 連滅五宗，${s.leader.name} 登基稱帝，改號「${s.name}」，天下震動！`,"big");
+for(const other of aliveSects()){
+if(other.id!==s.id&&Math.random()<.5)
+log(`${other.name} 遣使朝賀 ${s.name}，暗中卻加緊備戰。`);
+}
+}
+function rebelName(seedCell,used){
+const region=S.regions[S.cells[seedCell].r];
+if(region&&region.name&&Math.random()<.65){
+const base=region.name.replace(/(山脈|平原|高原|台地|丘陵|小溪|河流|海洋|深海|淵海)$/,"");
+const cand=base+pick(["宗","門","宮","盟","教","閣"]);
+if(!used.has(cand)&&!S.sects.some(x=>x.alive&&x.name===cand)){used.add(cand);return cand}
+}
+const pool=SECT_NAMES.filter(n=>!used.has(n)&&!S.sects.some(x=>x.alive&&x.name===n));
+if(pool.length){const n=pick(pool);used.add(n);return n}
+const n=pick(REGION_PREFIX)+pick(["宗","門","宮","盟"])+randi(2,99);used.add(n);return n;
+}
+function splitSect(s,pieces,reason){
+const mine=[];S.cells.forEach((c,i)=>{if(c.o===s.id)mine.push(i)});
+pieces=clamp(pieces,2,Math.max(2,Math.floor(mine.length/10)));
+if(mine.length<18||pieces<2)return [];
+/* 最遠點取樣選分裂中心，碎片分布全境 */
+const centers=[s.capital];
+while(centers.length<pieces){
+let best=-1,bd=-1;
+for(const i of mine){
+const d=Math.min(...centers.map(c=>dist2(i,c%W,(c/W)|0)));
+if(d>bd){bd=d;best=i}
+}
+if(best<0)break;
+centers.push(best);
+}
+const used=new Set(),rebels=[];
+const share=1/pieces;
+centers.slice(1).forEach((seedCell,k)=>{
+const name=rebelName(seedCell,used);
+const r=newSect(name,sectColor(randi(0,60),60),seedCell,{
+disciples:Math.max(200,Math.round(s.disciples*share*rand(.7,1.2))),
+stones:Math.round(s.stones*share),
+realm:Math.max(1,s.leader.realm-(Math.random()<.7?1:2)),
+elders:Math.max(2,Math.round(s.elders*share*1.4)),
+fleet:Math.round((s.fleet||0)*share)});
+r.splitCooldownUntil=S.tick+randi(96,180);r.state="平日";grantNova(r,15);r.camp=Math.random()<.5?s.camp:initialCamp(r.name);r.famous=Math.random()<.5?genFamous(r).slice(0,1):[];r.stateUntil=S.tick+randi(36,72);
+S.sects.push(r);rebels.push(r);
+});
+s.disciples=Math.max(150,Math.round(s.disciples*share*.7));
+s.stones=Math.round(s.stones*share*.6);
+s.fleet=Math.round((s.fleet||0)*share*.5);
+s.morale=clamp(s.morale-45,5,100);
+s.debuffUntil=S.tick+18; // 被叛變的一方劣勢超大：人心渙散、戰力大跌
+rebels.forEach(r=>{r.morale=88;r.buffUntil=S.tick+18});
+s.splitCooldownUntil=S.tick+randi(96,180);
+const owners=[s.id,...rebels.map(r=>r.id)];
+for(const i of mine){
+let best=0,bd=1e9;
+centers.forEach((c,k)=>{const d=dist2(i,c%W,(c/W)|0);if(d<bd){bd=d;best=k}});
+S.cells[i].o=owners[best];
+}
+rebels.forEach(r=>{
+S.cells[r.capital].o=r.id;
+setRel(s.id,r.id,"war");r.lastAttacker=s.id; // 叛軍全體圍攻本部
+});
+for(let i=0;i<rebels.length;i++)for(let j=i+1;j<rebels.length;j++)
+if(Math.random()<.55)setRel(rebels[i].id,rebels[j].id,"ally");
+const mineSet=new Set(mine);
+/* 叛亂亂局中，散修趁亂立寨 */
+for(const r of[...(S.rogues||[])]){
+if(!mineSet.has(r.cell)||r.realm<1||Math.random()>.55)continue;
+const city=(S.cities||[]).find(c=>mineSet.has(c.cell)&&!c.bandit);
+if(!city)break;
+city.bandit={leader:r.name,realm:Math.max(2,r.realm),garrison:randi(250,700),since:S.tick};
+S.rogues=S.rogues.filter(x=>x!==r);
+log(`🏴 散修 ${r.name} 趁叛亂佔領 ${city.name}，立寨稱雄，改稱「${cityDisplayName(city)}」！`,"bad");
+}
+/* 叛變亂局中，境內城市多被山匪趁亂佔領，變成山寨 */
+for(const city of S.cities||[]){
+if(mineSet.has(city.cell)&&!city.bandit&&Math.random()<(s.camp==="正"?.5:.85)){
+city.bandit={leader:leaderName(),realm:2,garrison:randi(200,600),since:S.tick}; // 寨主初始金丹（結丹）
+log(`🏴 ${city.name} 被山匪趁亂佔領，改稱「${city.name.replace(/(城|府|鎮|坊市|港|關)$/,"")}寨」，寨主 ${city.bandit.leader}（金丹期）擁兵自立！`,"bad");
+}
+}
+log(`【大分裂】${s.name} ${reason}，如大廈崩塌，碎裂為 ${pieces} 方勢力：${[s.name,...rebels.map(r=>r.name)].join("、")}，天下格局驟變！`,"bad");
+S._geo=null; // 新勢力誕生後地圖快取失效，否則叛軍領地被算成 0 而同月滅門
+return rebels;
+}
+function enterDecline(s){
+s.state="衰落";s.stateUntil=S.tick+randi(36,72);s.morale=Math.max(15,s.morale-40);
+log(`【衰落叛變】${s.name} 氣運衰竭，仙帝昏聵、朝綱崩壞，諸侯叛變自立——群起而誅之！`,"big");
+/* 蘇聯解體式大分裂：仙朝碎成 6~10 方勢力 */
+const landNow=S.cells.filter(c=>c.o===s.id).length;
+splitSect(s,clamp(randi(6,10),3,Math.max(3,Math.floor(landNow/12))),"衰落叛變、諸侯自立");
+/* 群起而誅之：鄰國與盟友紛紛宣戰/背叛 */
+for(const other of aliveSects()){
+if(other.id===s.id)continue;
+const rel=getRel(s.id,other.id);
+const isNeighbor=neighborsOf(s.id).some(n=>n.id===other.id);
+if(rel.status==="ally"&&Math.random()<.85){
+setRel(s.id,other.id,"war");other.buffUntil=S.tick+6;
+log(`${other.name} 撕毀盟約，趁 ${s.name} 衰落揮師進犯！`,"war");addWanted(other,30,"落井下石");addWanted(s,15,"屢遭背叛");
+}else if(rel.status==="peace"&&(isNeighbor?Math.random()<.8:Math.random()<.25)){
+setRel(s.id,other.id,"war");
+log(`${other.name} 響應「誅昏朝」之號，向 ${s.name} 宣戰！`,"war");
+}
+}
+}
+function dist2(i,x,y){const dx=i%W-x,dy=((i/W)|0)-y;return dx*dx+dy*dy}
+function enterSectDecline(s){
+s.state="衰落";s.stateUntil=S.tick+randi(30,60);
+s.morale=clamp(s.morale-30,5,100);s.debuffUntil=S.tick+10;
+log(`【宗門衰落】${s.name} 氣運衰竭、內外交困，戰力暴跌，鄰宗虎視眈眈！`,"bad");
+for(const city of S.cities||[]){
+if(S.cells[city.cell].o===s.id&&!city.bandit&&Math.random()<.45){
+city.bandit={leader:leaderName(),realm:2,garrison:randi(200,600),since:S.tick};
+log(`🏴 ${city.name} 被山匪趁亂佔領，改稱「${cityDisplayName(city)}」，寨主 ${city.bandit.leader}（金丹期）擁兵自立！`,"bad");
+}
+}
+for(const n of neighborsOf(s.id)){
+if(n.id===S.playerId)continue;
+const rel=getRel(s.id,n.id);
+if(rel.status==="ally"&&Math.random()<.5)betray(n,s);
+else if(rel.status==="peace"&&Math.random()<.55)declareWar(n,s,"趁其衰落，趁火打劫");
+}
+const counts=territoryCounts(),total=Object.values(counts).reduce((a,b)=>a+b,0)||1;
+if((counts[s.id]||0)>=140&&(counts[s.id]||0)/total>.18&&S.tick>(s.splitCooldownUntil||0)&&Math.random()<.5)
+splitSect(s,randi(2,4),"衰落叛變");
+}
+function dynastyStateTick(s){
+if(!s.isDynasty){
+if(S.tick<s.stateUntil)return;
+const cur=s.state,r=Math.random();let next;
+if(cur==="平日")next=r<.42?"強盛":"衰落";
+else if(cur==="強盛")next=r<.45?"平日":"衰落";
+else next=r<.72?"平日":"強盛";
+if(next==="衰落"){enterSectDecline(s);return}
+s.state=next;s.stateUntil=S.tick+randi(36,78);
+if(next==="強盛"){
+s.morale=clamp(s.morale+18,5,100);s.disciples=Math.round(s.disciples*1.12);
+log(`【宗門強盛】${s.name} 氣運鼎盛，戰力暴漲至平日兩倍餘！`,"big");
+}else if(cur!=="平日"){
+log(`${s.name} 自${cur}轉入平日，氣運漸穩。`);
+}
+return;
+}
+if(s.state!=="衰落"){
+const counts=territoryCounts(),total=Object.values(counts).reduce((a,b)=>a+b,0)||1;
+if((counts[s.id]||0)/total>.5&&Math.random()<.015){enterDecline(s);return} // 盛極而衰
+}
+if(S.tick<s.stateUntil)return;
+const cur=s.state;let next=cur;
+const r=Math.random();
+if(cur==="平日")next=r<.4?"強盛":"衰落";
+else if(cur==="強盛")next=r<.4?"平日":"衰落"; // 盛極必衰
+else if(cur==="衰落")next=r<.7?"平日":"強盛";
+if(next===cur){s.stateUntil=S.tick+randi(18,36);return}
+if(next==="衰落"){enterDecline(s);return}
+s.state=next;s.stateUntil=S.tick+randi(42,78);
+if(next==="強盛"){
+s.morale=95;s.disciples=Math.round(s.disciples*1.25);
+log(`【仙朝強盛】${s.name} 國力鼎盛，萬仙來朝，戰力暴漲——但天下諸宗已在暗中結盟，準備圍攻仙朝！`,"big");
+}else{
+log(`${s.name} 自${cur}轉入平日，朝局漸穩，無特殊氣運加持。`);
+}
+}
+const DEMON_SECT_NAMES=["天外魔宮","血魔教","幽冥殿","萬魔窟","邪神教","修羅門","夜叉宮","羅剎教"];
+function demonInvasion(s){
+S.demonInvasions=(S.demonInvasions||0)+1;
+S.ended=false;S.unifiedSince=null;
+log(`【邪魔降臨】天外邪魔撕裂蒼穹降臨大陸！${s.name} 山門被攻破，宗主 ${s.leader.name} 重傷隕落，天下秩序崩壞——群雄並起！`,"big");
+s.leader={name:leaderName(),realm:Math.max(2,s.leader.realm-2),age:randi(60,200)};
+s.morale=20;s.disciples=Math.max(300,Math.round(s.disciples*.35));
+s.stones=Math.round(s.stones*.3);s.fleet=Math.round((s.fleet||0)*.4);
+s.debuffUntil=S.tick+24;s.state="衰落";s.stateUntil=S.tick+randi(36,60);
+/* 統一宗門碎裂為多方勢力 */
+const rebels=splitSect(s,randi(6,9),"邪魔降臨、宗門覆滅");
+/* 其中數方被邪魔佔據，化為魔教 */
+const demonCount=Math.min(rebels.length,randi(2,3));
+const usedNames=new Set(S.sects.filter(x=>x.alive).map(x=>x.name));
+rebels.slice(0,demonCount).forEach(r=>{
+const dn=DEMON_SECT_NAMES.find(n=>!usedNames.has(n))||pick(DEMON_SECT_NAMES);
+usedNames.add(dn);r.name=dn;r.camp="魔";r.wanted=90;
+r.leader.realm=clamp(r.leader.realm+1+S.demonInvasions,4,7);
+r.morale=95;r.buffUntil=S.tick+24;r.state="強盛";r.stateUntil=S.tick+randi(36,60);
+r.disciples=Math.round(r.disciples*1.4);
+log(`😈 邪魔佔據一方，立「${dn}」，魔主 ${r.leader.name}（${REALMS[r.leader.realm]}期）率魔眾肆虐天下！`,"bad");
+});
+/* 城市大批淪為山寨 */
+for(const city of S.cities||[]){
+if(!city.bandit&&Math.random()<.65){
+city.bandit={leader:leaderName(),realm:2,garrison:randi(300,800),since:S.tick};
+log(`🏴 ${city.name} 在邪魔之亂中被山匪佔領，改稱「${cityDisplayName(city)}」！`,"bad");
+}
+}
+/* 魔教向天下宣戰 */
+for(const d of aliveSects().filter(x=>x.camp==="魔"))
+for(const o of aliveSects().filter(x=>x.camp==="正"))
+if(Math.random()<.6)setRel(d.id,o.id,"war");
+log(`天下群雄並起，正魔兩道再起爭端，新的亂世開始了！`,"big");
+}
+function checkEnd(){
+const alive=aliveSects();
+const counts=territoryCounts(),total=Object.values(counts).reduce((a,b)=>a+b,0)||1;
+const hegemon=alive.find(x=>(counts[x.id]||0)/total>=.92);
+if((alive.length===1||hegemon)&&!S.ended){
+S.ended=true;
+S.unifiedSince=S.tick+randi(12,36);
+const u=alive.length===1?alive[0]:hegemon;
+log(`【天下歸一】${u.name} 一統大陸，${u.leader.name} 君臨天下……但天道警示：盛極必衰，天外邪魔正在窺伺這片大陸。`,"big");
+}
+if(S.ended&&S.unifiedSince&&S.tick>=S.unifiedSince){
+const aliveNow=aliveSects();
+if(aliveNow.length>=1)demonInvasion(aliveNow.sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0))[0]);
+}
+}
+
+/* ============ 外交 AI：打仗 / 結盟 / 背叛 ============ */
+function declareWar(a,b,why){
+if(getRel(a.id,b.id).status==="war")return;
+const vsNova=isNova(b);
+setRel(a.id,b.id,"war");
+if(b.state==="衰落"&&a.camp==="正")addWanted(a,18,"落井下石");
+log(`${a.name} 向 ${b.name} 宣戰${why?"——"+why:""}！`,"war");
+if(vsNova){
+a.counterDebuffUntil=Date.now()+15000; // 宣戰新星：戰力減20%
+log(`⭐ ${a.name} 進犯新星宗門 ${b.name}，氣運被壓制，戰力減 20%！`,"bad");
+const ratio=warPower(b)/Math.max(1,warPower(a));
+const counterChance=clamp(CONFIG.counterChanceBase+ratio*.08,.15,.4);
+if(Math.random()<counterChance){
+const loot=Math.round(a.stones*.4);
+a.disciples=Math.round(a.disciples*.45);a.stones-=loot;a.morale=Math.max(10,a.morale-45);
+a.debuffUntil=S.tick+18;
+b.stones+=loot;b.morale=100;b.disciples=Math.round(b.disciples*1.08);
+grantStrong(b,15); // 反殺成功：再獲15秒強盛效果
+log(`⚔️【反殺】新星 ${b.name} 以弱勝強重創 ${a.name}，繳獲靈石 ${loot}，聲威大震，獲得強盛效果！`,"big");
+const aLand=(territoryCounts()[a.id]||0);
+if(a.alive&&(a.disciples<700||aLand<18||Math.random()<.2)){
+log(`💀 ${a.name} 進犯新星不成，反被 ${b.name} 滅門！`,"big");
+destroySect(a,b.id);
+}
+}
+}
+}
+function formAlliance(a,b){
+setRel(a.id,b.id,"ally");
+log(`${a.name} 與 ${b.name} 結為攻守同盟，互通坊市、共禦外敵。`,"ally");
+}
+function betray(a,b){
+setRel(a.id,b.id,"war");
+a.buffUntil=S.tick+12;a.prestige=Math.max(0,a.prestige-18);
+b.debuffUntil=S.tick+12;b.morale=clamp(b.morale-30,5,100);
+b.disciples=Math.max(60,Math.round(b.disciples*.82));
+b.fleet=Math.max(0,Math.round((b.fleet||0)*.7));
+log(`${a.name} 撕毀盟約，突襲盟友 ${b.name}，天下側目！`,"war");
+addWanted(a,45,"背叛盟友");
+addWanted(b,22,"屢遭背叛、怨氣沖天");
+}
+function aggression(){return Math.min(3,1+Math.max(0,S.year-40)/55)} // 大爭之世係數
+function diplomacyAI(s,counts){
+if(s.id===S.playerId)return; // 玩家宗門的外交由玩家決定（別人仍可對玩家宣戰/背叛）
+const nbrs=neighborsOf(s.id);
+if(aliveSects().length<=4&&S.year>10&&Math.random()<.25){
+const rivals=aliveSects().filter(o=>o.id!==s.id&&getRel(s.id,o.id).status!=="war");
+if(rivals.length){
+const r=pick(rivals);
+if(getRel(s.id,r.id).status==="ally")betray(s,r);
+else declareWar(s,r,"天下大勢，分久必合");
+return;
+}
+}
+if(S.year>3&&(s.fleet||0)>=35&&isCoastal(s.id)&&Math.random()<.22){
+const overseas=aliveSects().filter(o=>o.id!==s.id&&!nbrs.some(n=>n.id===o.id)
+&&getRel(s.id,o.id).status==="peace"&&coastalCellsOf(o.id).length);
+if(overseas.length){
+const victim=overseas.sort((x,y)=>warPower(x,counts)-warPower(y,counts))[0];
+if(warPower(s,counts)+navalPower(s)>warPower(victim,counts)*1.35&&Math.random()<.5){
+declareWar(s,victim,"艦隊跨海遠征，海外出征");
+return;
+}
+}
+}
+if(!nbrs.length)return;
+const target=pick(nbrs);
+const rel=getRel(s.id,target.id);
+const myP=warPower(s,counts),tgP=warPower(target,counts);
+const targetDeclining=target.state==="衰落";
+if(rel.status==="ally"){
+const betrayChance=
+(targetDeclining?.35:0)+(target.isDynasty?.14:0)+(target.camp!==s.camp?.06:0)+(s.camp==="魔"?.04:0)+
+(myP>tgP*1.8?.07:myP>tgP*1.3?.025:.008)+
+(target.disciples<400?.08:0)+(s.kills>=3?.04:0)+
+(s.prestige<25?.03:0)+(((counts[target.id]||0)/(Object.values(counts).reduce((a,b)=>a+b,0)||1))>.34?.06:0);
+if(Math.random()<betrayChance*aggression()*(S.tick-rel.since>24||targetDeclining?1:.15))betray(s,target);
+else if(Math.random()<.3){ // 盟友互助：加入盟友的戰爭
+const enemy=neighborsOf(target.id).find(n=>n.id!==s.id&&getRel(target.id,n.id).status==="war"&&getRel(s.id,n.id).status==="peace");
+if(enemy&&Math.random()<.5)declareWar(s,enemy,`履行與${target.name}的盟約`);
+}
+}else if(rel.status==="peace"){
+if(target.isDynasty&&S.year>2&&Math.random()<.42){declareWar(s,target,"天下共討仙朝，圍而攻之");return}
+if(target.camp!==s.camp&&target.camp==="魔"&&S.year>2&&Math.random()<.3){declareWar(s,target,"魔教人人得而誅之");return}
+if(s.camp==="魔"&&target.camp==="正"&&S.year>2&&Math.random()<.22){declareWar(s,target,"魔教肆虐，正魔不兩立");return}
+const commonEnemy=neighborsOf(target.id).some(n=>n.id!==s.id&&getRel(s.id,n.id).status==="war"&&getRel(target.id,n.id).status==="war");
+const strongNeighbor=nbrs.some(n=>n.id!==target.id&&warPower(n,counts)>myP*1.5);
+const totalOwned=Object.values(counts).reduce((a,b)=>a+b,0)||1;
+const targetShare=(counts[target.id]||0)/totalOwned;
+const weakest=[...nbrs].filter(n=>getRel(s.id,n.id).status==="peace").sort((x,y)=>warPower(x,counts)-warPower(y,counts))[0];
+if(S.year<=2){/* 開局兩年和平擴張期，不主動宣戰 */}
+else if(targetDeclining&&Math.random()<.75)declareWar(s,target,"衰落仙朝，人人得而誅之");
+else if(targetShare>.34&&Math.random()<.35)declareWar(s,target,"其勢已成天下之患，諸宗共討之");
+else if((commonEnemy||strongNeighbor||myP<tgP*1.25)&&Math.random()<((commonEnemy?.5:strongNeighbor?.4:.16)*(target.camp===s.camp?1.9:.25)*(s.camp==="正"?1.3:.7))/aggression()){
+if(target.id===S.playerId)log(`${s.name} 遣使提議與你的宗門結盟（在宗門詳情中可回應）。`,"ally");
+else formAlliance(s,target);
+}
+else if(weakest&&myP>warPower(weakest,counts)*1.08&&Math.random()<.3*aggression())
+declareWar(s,weakest,pick(["爭奪靈脈","邊境摩擦","覬覦其坊市","舊仇未了","擴張山門","弱肉強食"]));
+}else if(rel.status==="war"){
+const duration=S.tick-rel.since;
+if(myP<tgP*.4&&duration>18&&Math.random()<.06/aggression()){
+const tribute=Math.min(s.stones,randi(1000,6000));
+s.stones-=tribute;target.stones+=tribute;
+setRel(s.id,target.id,"peace");
+log(`${s.name} 不敵 ${target.name}，割地賠款 ${tribute} 靈石求和。`,"ally");
+}else if(duration>84&&Math.abs(myP-tgP)<Math.max(myP,tgP)*.3&&Math.random()<.05/aggression()){
+setRel(s.id,target.id,"peace");
+log(`${s.name} 與 ${target.name} 久戰俱疲，簽訂停戰協定。`,"ally");
+}
+}
+}
+
+/* ============ 戰爭與擴張 ============ */
+function amphibiousAssault(a,b,counts){
+for(let k=0;k<2;k++){
+if(!a.alive||!b.alive)break;
+const att=Math.random()<.5?a:b,def=att===a?b:a;
+if((att.fleet||0)<12||!isCoastal(att.id))continue; // 無艦隊或無海岸，無法出征
+const targets=coastalCellsOf(def.id);
+if(!targets.length)continue; // 對方是內陸宗門，海軍打不到
+const cellIdx=pick(targets),cell=S.cells[cellIdx];
+const attP=(navalPower(att)+warPower(att,counts)*.45)*(def.isDynasty?1.4:1)*rand(.7,1.3);
+const defP=(navalPower(def)+warPower(def,counts)*.55)*TERRAIN[cell.t].def*1.1*rand(.7,1.3)*(cellIdx===def.capital?1.8:1);
+if(attP>defP){
+cell.o=att.id;def.lastAttacker=att.id;
+att.damage=att.damage||{};att.damage[def.id]=(att.damage[def.id]||0)+1;
+att.fleet=Math.max(0,att.fleet-randi(2,8));
+def.fleet=Math.max(0,(def.fleet||0)-randi(3,12));
+def.disciples=Math.max(0,def.disciples-randi(40,140));
+att.disciples=Math.max(0,att.disciples-randi(20,70));
+log(`⚓【登陸】${att.name} 艦隊跨海遠征，攻陷 ${def.name} 沿海據點，建立海外橋頭堡！`,"war");
+if(cellIdx===def.capital){
+const landNow=territoryCounts()[def.id]||0;
+if(landNow>=8){
+const mine=[];S.cells.forEach((c,i)=>{if(c.o===def.id)mine.push(i)});
+def.capital=pick(mine);
+log(`${def.name} 山門被海軍攻陷，倉皇遷宗！`,"war");
+}else{destroySect(def,att.id);break}
+}
+}else{
+att.fleet=Math.max(0,att.fleet-randi(5,16));
+def.fleet=Math.max(0,(def.fleet||0)-randi(1,6));
+att.disciples=Math.max(0,att.disciples-randi(50,160));
+if(Math.random()<.5)log(`⚓ ${att.name} 艦隊海外出征受挫，被 ${def.name} 海軍擊退，損失慘重。`,"war");
+}
+}
+for(const s of[a,b]){
+if(!s.alive)continue;
+const land=territoryCounts()[s.id]||0;
+if(land===0||(s.disciples<450&&land<16))destroySect(s,-1);
+}
+}
+function battlePair(a,b,counts){
+const aBorders=borderCells(a.id,b.id),bBorders=borderCells(b.id,a.id);
+if(!aBorders.length&&!bBorders.length){ // 不接壤：靠海軍海外出征、登陸作戰
+amphibiousAssault(a,b,counts);
+return;
+}
+const skirmishes=randi(1,3)+(S.year>50?1:0)+(S.year>110?1:0);
+for(let k=0;k<skirmishes;k++){
+if(!a.alive||!b.alive)break;
+const attFirst=Math.random()<.5;
+const att=attFirst?a:b,def=attFirst?b:a;
+const targets=borderCells(att.id,def.id);
+if(!targets.length)continue;
+const cellIdx=pick(targets),cell=S.cells[cellIdx];
+const attP=warPower(att,counts)*(def.isDynasty?1.45:1)*rand(.75,1.3); // 圍攻仙朝加成
+const defP=warPower(def,counts)*(att.isDynasty?1.3:1)*(isNova(def)?1.6:1)*TERRAIN[cell.t].def*1.15*rand(.75,1.3)*(cellIdx===def.capital?1.8:1);
+const attLoss=randi(25,140),defLoss=randi(25,140);
+if(attP>defP){
+cell.o=att.id;def.lastAttacker=att.id;
+att.damage=att.damage||{};att.damage[def.id]=(att.damage[def.id]||0)+1;
+if(attP>defP*1.55){ // 碾壓之勢，連奪數地
+const extra=borderCells(att.id,def.id).slice(0,randi(1,2));
+for(const ei of extra){if(ei!==def.capital){S.cells[ei].o=att.id;att.damage[def.id]++}}
+}
+def.disciples=Math.max(0,def.disciples-defLoss);
+att.disciples=Math.max(0,att.disciples-Math.round(attLoss*.5));
+def.morale=clamp(def.morale-2,5,100);att.morale=clamp(att.morale+1,5,100);
+if(cellIdx===def.capital){
+const countsNow=territoryCounts();
+if((countsNow[def.id]||0)>=8){
+const mine=[];S.cells.forEach((c,i)=>{if(c.o===def.id)mine.push(i)});
+def.capital=pick(mine);
+log(`${att.name} 攻陷 ${def.name} 山門，${def.name} 倉皇遷宗！`,"war");
+}else{destroySect(def,att.id);break}
+}
+}else{
+att.disciples=Math.max(0,att.disciples-attLoss);
+def.disciples=Math.max(0,def.disciples-Math.round(defLoss*.5));
+}
+}
+/* 殘血滅門判定 */
+for(const s of[a,b]){
+if(!s.alive)continue;
+const land=territoryCounts()[s.id]||0;
+if(land===0||(s.disciples<450&&land<16))destroySect(s,-1);
+}
+}
+function expandNeutral(s){
+const frontier=borderCells(s.id,-1);
+if(!frontier.length){ // 陸路無路可擴：艦隊海外殖民無主海岸
+if((s.fleet||0)>=15&&isCoastal(s.id)&&Math.random()<.35){
+const neutralCoast=[];
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+const i=idx(x,y),c=S.cells[i];
+if(c.o!==-1||!TERRAIN[c.t].land)continue;
+for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])
+if(inMap(x+dx,y+dy)&&!TERRAIN[S.cells[idx(x+dx,y+dy)].t].land){neutralCoast.push(i);break}
+}
+if(neutralCoast.length){
+const cx=s.capital%W,cy=(s.capital/W)|0;
+neutralCoast.sort((p,q)=>dist2(p,cx,cy)-dist2(q,cx,cy));
+const cell=S.cells[pick(neutralCoast.slice(0,12))];
+cell.o=s.id;s.fleet=Math.max(0,s.fleet-randi(1,4));
+log(`⚓ ${s.name} 艦隊海外拓殖，佔領一處無主海岸。`);
+}
+}
+return;
+}
+const attempts=s.disciples>2500?2:1;
+for(let k=0;k<attempts;k++){
+if(Math.random()<.55){
+const cell=S.cells[pick(frontier)];
+if(cell.o===-1)cell.o=s.id; // 收編散修之地
+}
+}
+}
+
+/* ============ 隨機事件（凡人味） ============ */
+function randomEvent(){
+const alive=aliveSects();if(!alive.length)return;
+const s=pick(alive),r=Math.random();
+if(r<.16){const g=randi(2000,9000);s.stones+=g;log(`${s.name} 境內發現上古修士洞府，繳獲靈石 ${g}、法寶數件。`)}
+else if(r<.30){s.disciples+=randi(150,700);s.morale=clamp(s.morale+6,5,100);log(`${s.name} 開山門招收弟子，測出數名異靈根天才，門庭若市。`)}
+else if(r<.42){const l=randi(100,600);s.disciples=Math.max(80,s.disciples-l);log(`${s.name} 境內爆發獸潮，弟子折損 ${l} 人，長老出手方才平息。`,"bad")}
+else if(r<.54){s.buffUntil=S.tick+12;log(`${s.name} 境內靈脈噴發，靈氣濃郁，修煉速度大增。`)}
+else if(r<.66){s.stones=Math.max(0,s.stones-randi(1000,5000));log(`魔修潛入 ${s.name} 坊市劫掠，損失慘重。`,"bad")}
+else if(r<.78&&s.leader.realm<8){s.leader.realm++;log(`${s.name} 宗主 ${s.leader.name} 渡劫成功，晉升${REALMS[s.leader.realm]}期！`,"big")}
+else if(r<.88){s.elders+=randi(1,4);log(`${s.name} 又有弟子結丹成功，長老席再添新血。`)}
+else{s.morale=clamp(s.morale-10,5,100);log(`${s.name} 內部派系傾軋，人心浮動。`,"bad")}
+}
+const ARTIFACT_NAMES=["青冥劍","玄龜盾","紫電錘","寒玉簫","烈焰旗","鎮魂鈴","乾坤圈","太虛鏡","血河幡","星辰珠","雷公鑿","萬年玄冰甲"];
+const TECHNIQUE_NAMES=["太上忘情訣","九轉玄功","大衍決","青元劍訣","梵聖真魔功","長春功","明王訣","三轉重元功","冰心訣","焚天訣"];
+function ensureSectFields(s){if(!s.bag)s.bag={artifacts:[],techniques:[]};if(s.alchemists===undefined)s.alchemists=randi(0,3);if(s.vassalOf===undefined)s.vassalOf=-1}
+const REALM_NAME_A=["太虛","紫府","玄天","九幽","蓬萊","崑崙","歸墟","星辰","雷澤","寒淵","焚天","青冥"];
+const REALM_NAME_B=["秘境","洞天","福地","遺跡","仙府","靈境"];
+function genSecretRealms(seed){
+const rng=mulberry32((seed^0x5EC7)>>>0);
+const land=[];S.cells.forEach((c,i)=>{if(TERRAIN[c.t].land)land.push(i)});
+const realms=[],used=new Set();
+let guard=0;
+while(realms.length<4&&guard++<3000){
+const cell=land[Math.floor(rng()*land.length)];
+if(realms.some(r=>Math.hypot(r.cell%W-cell%W,((r.cell/W)|0)-((cell/W)|0))<14))continue;
+let name;do{name=REALM_NAME_A[Math.floor(rng()*REALM_NAME_A.length)]+REALM_NAME_B[Math.floor(rng()*REALM_NAME_B.length)]}while(used.has(name));
+used.add(name);realms.push({name,cell,level:1+Math.floor(rng()*3)});
+}
+return realms;
+}
+function inSecretRealmRange(cell){
+for(const r of S.secretRealms||[]){
+const dx=Math.abs(cell%W-r.cell%W),dy=Math.abs(((cell/W)|0)-((r.cell/W)|0));
+if(dx<=3&&dy<=3)return r;
+}
+return null;
+}
+function monthlySystems(){
+const alive=aliveSects();if(!alive.length)return;
+alive.forEach(ensureSectFields);
+/* 法寶出世：每月5%，入背包，戰力+10% */
+if(Math.random()<CONFIG.artifactChance){
+const t=pick(alive),name=pick(ARTIFACT_NAMES);
+if(!t.bag.artifacts.includes(name)){t.bag.artifacts.push(name);log(`🗡️ 法寶「${name}」出世，被 ${t.name} 收入背包，全宗戰力+10%！`,"big")}
+}
+/* 功法現世：每月5%，入背包，修煉速度+25% */
+if(Math.random()<CONFIG.techniqueChance){
+const t=pick(alive),name=pick(TECHNIQUE_NAMES);
+if(!t.bag.techniques.includes(name)){t.bag.techniques.push(name);log(`📜 上古功法《${name}》現世，${t.name} 得之，修煉速度+25%！`,"big")}
+}
+for(const s of alive){
+/* 丹師招募 */
+if(Math.random()<.02&&s.alchemists<9){s.alchemists++;if(s.id===S.playerId)log(`🧪 ${s.name} 招攬到一位丹師（現有 ${s.alchemists} 位）。`)}
+/* 九大長老政變：長老滿9人且宗門衰落/士氣低落時可能推翻宗主 */
+if(s.elders>=9&&(s.state==="衰落"||s.morale<42)&&Math.random()<.006){
+const old=s.leader.name;
+s.leader={name:leaderName(),realm:Math.max(2,s.leader.realm+(Math.random()<.5?0:-1)),age:randi(80,260)};
+s.morale=clamp(s.morale+25,5,100);s.prestige=Math.max(0,s.prestige-12);s.elders=Math.max(5,s.elders-randi(1,3));
+log(`🏛️ ${s.name} 九大長老聯手發動政變，推翻宗主 ${old}，擁立 ${s.leader.name} 為新宗主！`,"bad");
+}
+/* 附屬進貢：每年進貢宗主國 */
+if(S.month===1&&s.vassalOf>=0){
+const o=sectById(s.vassalOf);
+if(o&&o.alive){const tribute=Math.min(s.stones,randi(1500,4000));s.stones-=tribute;o.stones+=tribute;
+if(o.id===S.playerId||s.id===S.playerId)log(`👑 附屬宗門 ${s.name} 向 ${o.name} 進貢靈石 ${tribute}。`)}
+else s.vassalOf=-1;
+}
+}
+/* 秘境探索：領地在秘境7x7內的宗門派人進入，提升實力/得法寶功法 */
+for(const realm of S.secretRealms||[]){
+const entrants=alive.filter(s=>{const cx=realm.cell%W,cy=(realm.cell/W)|0;
+for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){if(!inMap(cx+dx,cy+dy))continue;if(S.cells[idx(cx+dx,cy+dy)].o===s.id)return true}return false});
+if(entrants.length&&Math.random()<.04){
+const t=pick(entrants);ensureSectFields(t);
+const roll=Math.random();
+if(roll<.35){const name=pick(ARTIFACT_NAMES);if(!t.bag.artifacts.includes(name)){t.bag.artifacts.push(name);log(`✨ ${t.name} 弟子進入「${realm.name}」，得法寶「${name}」而歸！`,"big")}}
+else if(roll<.6){const name=pick(TECHNIQUE_NAMES);if(!t.bag.techniques.includes(name)){t.bag.techniques.push(name);log(`✨ ${t.name} 弟子進入「${realm.name}」，得上古功法《${name}》！`,"big")}}
+else{t.disciples+=randi(150,500);t.morale=clamp(t.morale+8,5,100);
+if(Math.random()<.3&&t.leader.realm<8){t.leader.realm++;log(`✨ ${t.name} 宗主親入「${realm.name}」閉關，突破至${REALMS[t.leader.realm]}期！`,"big")}
+else log(`✨ ${t.name} 弟子在「${realm.name}」靈氣滋養下修為大進，宗門實力提升。`)}
+}
+}
+playerMonthly();
+}
+function gainExp(p,amount,label){
+p.exp+=amount;
+const need=100*(p.realm+1);
+if(p.exp>=need&&p.realm<8){p.exp-=need;p.realm++;
+log(`🌟 你${label||""}突破至${REALMS[p.realm]}期！`,"big");
+if(S.playerSubject&&p===S.playerSubject)checkSubjectRank();
+}
+}
+function checkSubjectRank(){
+const p=S.playerSubject;if(!p)return;
+const ladder=[["外門弟子",0],["內門弟子",1],["親傳弟子",2],["長老",3]];
+for(const[rank,need]of ladder)if(p.realm>=need&&ladder.findIndex(l=>l[0]===p.rank)<ladder.findIndex(l=>l[0]===rank)){
+p.rank=rank;log(`🏛️ 你晉升為${rank}！`,"big");
+const home=sectById(p.sectId);if(home&&rank==="長老")home.elders++;
+}
+}
+function playerMonthly(){
+if(S.month===1){if(S.playerRogue)S.playerRogue.age++;if(S.playerSubject)S.playerSubject.age++}
+if(S.playerRogue){const inRealm=inSecretRealmRange(S.playerRogue.cell);gainExp(S.playerRogue,inRealm?14:6,"在"+(inRealm?`「${inRealm.name}」靈氣中`:"")+"修煉")}
+if(S.playerSubject){gainExp(S.playerSubject,7,"修煉");p_contribTick()}
+}
+function p_contribTick(){const p=S.playerSubject;if(p)p.contribution+=2}
+function yearlyCultivation(s){
+ensureSectFields(s);
+/* 丹藥系統：每位丹師每年產三千靈石 */
+if(s.alchemists>0){const income=s.alchemists*CONFIG.alchemistIncome;s.stones+=income;
+if(s.id===S.playerId)log(`🧪 ${s.name} ${s.alchemists} 位丹師煉丹售賣，今年進帳靈石 ${income}。`)}
+s.leader.age++;
+s.famous=(s.famous||[]).filter(f=>{
+f.age++;
+if(Math.random()<REALM_BREAK[f.realm]*.8&&f.realm<8){
+f.realm++;
+if(f.realm>=4)log(`⭐ ${s.name} 名人 ${f.name}（${f.title}）突破至${REALMS[f.realm]}期！`);
+}
+if(f.age>REALM_LIFE[f.realm]*rand(.8,1.1)){
+log(`${s.name} 名人 ${f.name}（${f.title}）坐化，宗門痛失棟樑。`,"bad");
+return false;
+}
+return true;
+});
+if(Math.random()<.1+s.elders*.006){
+const f={name:leaderName(),realm:3,title:pick(FAMOUS_TITLES),age:randi(60,200)};
+s.famous.push(f);
+log(`⭐ ${s.name} 新晉元嬰名人 ${f.name}（${f.title}），宗門聲勢更盛！`,"ally");
+}
+if(s.wanted>0&&s.camp==="正")s.wanted=Math.max(0,s.wanted-3); // 通緝值逐年消退
+const realm=s.leader.realm;
+if(Math.random()<REALM_BREAK[realm]*(s.isDynasty&&s.state==="強盛"?1.6:1)*(1+Math.min(3,(s.bag?s.bag.techniques.length:0))*.25)){
+if(Math.random()<.82){
+s.leader.realm++;
+if(s.leader.realm>=3)log(`${s.name} 宗主 ${s.leader.name} 突破至${REALMS[s.leader.realm]}期，壽元大增。`,"big");
+}else{
+s.leader.age+=30;s.morale=clamp(s.morale-8,5,100);
+log(`${s.name} 宗主 ${s.leader.name} 衝擊${REALMS[realm+1]}失敗，天劫之下身受重傷。`,"bad");
+}
+}
+if(s.leader.age>REALM_LIFE[s.leader.realm]*rand(.75,1.05)){
+const old=s.leader;
+s.leader={name:leaderName(),realm:Math.max(1,old.realm-(Math.random()<.6?1:2)),age:randi(50,150)};
+s.morale=clamp(s.morale-12,5,100);
+log(`${s.name} 宗主 ${old.name} 壽元耗盡坐化，新宗主 ${s.leader.name}（${REALMS[s.leader.realm]}期）繼位。`,"bad");
+const countsNow=territoryCounts(),totalNow=Object.values(countsNow).reduce((a,b)=>a+b,0)||1;
+if((countsNow[s.id]||0)/totalNow>.32&&S.tick>(s.splitCooldownUntil||0)&&Math.random()<.45)
+splitSect(s,randi(3,6),"宗主坐化、諸子爭位");
+}
+}
+
+/* ============ 散修 ============ */
+function genRogues(seed){
+const rng=mulberry32((seed^0xB06)>>>0);
+const land=[];S.cells.forEach((c,i)=>{if(TERRAIN[c.t].land)land.push(i)});
+const rogues=[];
+for(let i=0;i<40;i++)
+rogues.push({name:leaderName(),realm:0,cell:land[Math.floor(rng()*land.length)],age:randi(16,60),talent:rand(.5,2.2)});
+return rogues;
+}
+function roguePower(r){return REALM_MULT[r.realm]*(1+r.talent*.3)}
+function rogueTick(){
+if(!S.rogues)S.rogues=[];
+/* 新散修不斷出現 */
+if(S.rogues.length<36&&Math.random()<.5){
+const land=[];S.cells.forEach((c,i)=>{if(TERRAIN[c.t].land)land.push(i)});
+S.rogues.push({name:leaderName(),realm:0,cell:pick(land),age:randi(16,40),talent:rand(.5,2.2)});
+}
+for(const r of[...S.rogues]){
+r.age+=1/12;
+/* 遊歷天下 */
+if(Math.random()<.7){
+const x=r.cell%W,y=(r.cell/W)|0;
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>inMap(x+dx,y+dy)&&TERRAIN[S.cells[idx(x+dx,y+dy)].t].land);
+if(dirs.length){const[dx,dy]=pick(dirs);r.cell=idx(x+dx,y+dy)}
+}
+/* 修煉突破（初始煉氣） */
+const breakP=[.03,.018,.01,.006,.003,.0015,.0007,.0003,0][r.realm]*r.talent;
+if(Math.random()<breakP&&r.realm<8){
+r.realm++;
+if(r.realm>=3)log(`🧙 散修 ${r.name} 突破至${REALMS[r.realm]}期，名動江湖！`);
+}
+/* 壽元 */
+if(r.age>REALM_LIFE[r.realm]*rand(.8,1.1)){
+S.rogues=S.rogues.filter(x=>x!==r);continue;
+}
+/* 拜入宗門 */
+const ownerId=S.cells[r.cell].o;
+const owner=ownerId>=0?sectById(ownerId):null;
+if(owner&&owner.alive&&r.realm>=1&&Math.random()<.03){
+S.rogues=S.rogues.filter(x=>x!==r);
+owner.disciples+=randi(20,120);
+if(r.realm>=3){
+owner.famous=owner.famous||[];
+owner.famous.push({name:r.name,realm:r.realm,title:pick(FAMOUS_TITLES),age:Math.round(r.age)});
+log(`🧙 ${REALMS[r.realm]}散修 ${r.name} 拜入 ${owner.name}，成為宗門名人，聲勢大漲！`,"ally");
+}else if(Math.random()<.3){const rank=r.realm>=3?"長老":r.realm===2?"親傳弟子":r.realm===1?"內門弟子":"外門弟子";if(rank==="長老")owner.elders++;log(`🧙 散修 ${r.name}（${REALMS[r.realm]}）拜入 ${owner.name}，按實力劃為${rank}。`);}
+}
+}
+}
+/* ============ 城市與山寨 ============ */
+function banditPower(city){
+const b=city.bandit;if(!b)return 0;
+return REALM_MULT[b.realm]*3+b.garrison/25;
+}
+function cityDisplayName(city){
+return city.bandit?city.name.replace(/(城|府|鎮|坊市|港|關)$/,"")+"寨":city.name;
+}
+function banditAscend(city){
+const b=city.bandit;if(!b||b.realm<4)return; // 寨主修為大於元嬰（化神）→ 開宗立派
+const base=city.name.replace(/(城|府|鎮|坊市|港|關)$/,"");
+const s=newSect(base+pick(["宗","門","教","盟"]),sectColor(randi(0,60),60),city.cell,{
+disciples:Math.max(1800,b.garrison*3),stones:randi(8000,20000),
+realm:b.realm,elders:randi(5,14),fleet:randi(10,40)});
+s.leader.name=b.leader;s.morale=92;s.splitCooldownUntil=S.tick+180;
+s.famous=genFamous(s);
+S.sects.push(s);
+/* 立宗搶都城旁 7×7 土地 */
+const cx=city.cell%W,cy=(city.cell/W)|0;
+let seized=0;
+for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+if(!inMap(cx+dx,cy+dy))continue;
+const i=idx(cx+dx,cy+dy);
+if(TERRAIN[S.cells[i].t].land){S.cells[i].o=s.id;seized++}
+}
+grantNova(s,15); // 立宗 15 秒新星狀態
+s.state="平日";s.stateUntil=S.tick+randi(48,84);
+city.bandit=null;
+S._geo=null; // 新宗門誕生後地圖快取失效，避免領地被算成 0
+log(`【山寨化宗】${base}寨寨主 ${b.leader} 突破至${REALMS[b.realm]}期，開宗立派，改號「${s.name}」，搶佔${city.name}周邊 7×7 土地（${seized} 格），新星狀態護體！`,"big");
+}
+function cityTick(){
+for(const city of S.cities||[]){
+const ownerId=S.cells[city.cell].o;
+const owner=ownerId>=0?sectById(ownerId):null;
+if(!city.bandit){
+if(owner&&owner.alive)owner.stones+=Math.round(city.prosperity*1.6); // 城市稅收，宗門滅亡城市仍在、換主續收
+continue;
+}
+const b=city.bandit;
+b.garrison+=randi(6,26);
+/* 寨主修煉：金丹→元嬰→化神 */
+const breakChance=b.realm===2?.038:b.realm===3?.028:.01;
+if(Math.random()<breakChance){
+b.realm++;
+log(`🏴 ${cityDisplayName(city)}寨主 ${b.leader} 修為突破至${REALMS[b.realm]}期，山寨聲勢大漲！`,"bad");
+if(b.realm>=4){banditAscend(city);continue}
+}
+/* 山匪劫掠周邊宗門 */
+if(owner&&owner.alive&&Math.random()<.28){
+if(warPower(owner)>banditPower(city)*2.2&&Math.random()<.6){
+b.garrison=Math.max(60,Math.round(b.garrison*.8));
+}else{
+const loot=Math.min(owner.stones,randi(300,1800));
+owner.stones-=loot;owner.disciples=Math.max(60,owner.disciples-randi(10,60));
+b.garrison+=randi(10,50);
+if(Math.random()<.4)log(`🏴 ${cityDisplayName(city)}山匪下山劫掠 ${owner.name}，搶走靈石 ${loot}。`,"bad");
+}
+}
+/* 屬地宗門剿匪 */
+if(owner&&owner.alive&&Math.random()<(b.realm>=3?.07:.16)){
+if(warPower(owner)*rand(.7,1.3)>banditPower(city)){
+log(`⚔ ${owner.name} 出兵剿匪，攻破${cityDisplayName(city)}，${city.name} 重歸治下。`,"ally");
+city.bandit=null;owner.prestige+=4;
+}else{
+owner.disciples=Math.max(60,owner.disciples-randi(40,160));
+b.garrison=Math.max(60,Math.round(b.garrison*.9));
+}
+}
+}
+}
+
+/* ============ 主推演（一月） ============ */
+function tickMonth(){
+if(!S||!S.started)return;
+S.tick++;S.month++;
+if(S.month>12){S.month=1;S.year++}
+buildGeo();
+const counts=territoryCounts();
+for(const s of aliveSects()){
+const land=counts[s.id]||0;
+let qi=0;S.cells.forEach((c,i)=>{if(c.o===s.id)qi+=TERRAIN[c.t].qi*(inSecretRealmRange(i)?3:1)});
+s.stones+=Math.round(qi*2.2+s.disciples*.15-land*1.1);
+if(s.stones<0){s.stones=0;s.morale=clamp(s.morale-3,5,100);s.disciples=Math.max(60,Math.round(s.disciples*.98))}
+const cap=land*95+600;
+if(s.disciples<cap)s.disciples+=Math.round((cap-s.disciples)*.009)+randi(0,14);
+else s.disciples=Math.max(60,Math.round(s.disciples*.995));
+s.morale=clamp(s.morale+(s.morale<60?1:s.morale>80?-1:0),5,100);
+if(isCoastal(s.id)&&s.stones>3500&&(s.fleet||0)<Math.min(300,40+land)&&Math.random()<.5){
+const built=randi(2,9),cost=built*120;
+if(s.stones>cost+2000){s.stones-=cost;s.fleet=(s.fleet||0)+built}
+}
+s.stones-=Math.round((s.fleet||0)*4); // 艦隊維護
+expandNeutral(s);
+dynastyStateTick(s);
+if(s.alive&&S.tick>(s.splitCooldownUntil||0)){
+const totalOwned=Object.values(counts).reduce((a,b)=>a+b,0)||1;
+const share=(counts[s.id]||0)/totalOwned;
+if(share>.3&&land>=120){
+let p=(share-.3)*.05*(s.morale<50?1.8:1)*(s.camp==="正"?.45:1.35); // 正派領地起義少，魔教內亂多
+if(aliveSects().length<=3)p*=3.5; // 兩宗爭霸久了必生內亂，天下久合必分
+if(Math.random()<p)
+splitSect(s,randi(3,6),pick(["內部派系叛變","地方諸侯擁兵自立","繼承之爭爆發","邊疆重鎮宣布獨立"]));
+}
+}
+if(Math.random()<.3)diplomacyAI(s,counts);
+if(S.month===1)yearlyCultivation(s);
+}
+monthlySystems();
+/* 所有戰爭結算 */
+const warPairs=[];
+for(const[k,v]of Object.entries(S.rel)){
+if(v.status!=="war")continue;
+const[a,b]=k.split("|").map(Number);
+const sa=sectById(a),sb=sectById(b);
+if(sa&&sb&&sa.alive&&sb.alive)warPairs.push([sa,sb]);
+}
+const counts2=territoryCounts();
+for(const[a,b]of warPairs)battlePair(a,b,counts2);
+for(const dyn of aliveSects().filter(x=>x.isDynasty)){
+if(Math.random()<.1){
+const attackers=neighborsOf(dyn.id).filter(n=>n.id!==S.playerId&&getRel(dyn.id,n.id).status!=="war");
+if(attackers.length){
+const a=pick(attackers);
+if(getRel(dyn.id,a.id).status==="ally")betray(a,dyn);
+else declareWar(a,dyn,"諸宗會盟，猛攻仙朝");
+if(attackers.length>1&&Math.random()<.6){
+const b=pick(attackers.filter(x=>x.id!==a.id));
+if(b){if(getRel(dyn.id,b.id).status==="ally")betray(b,dyn);else declareWar(b,dyn,"諸宗會盟，猛攻仙朝")}
+}
+}
+}
+}
+if(S.year>5&&S.tick>(S.nextCampWar||0)){
+const righteous=aliveSects().filter(x=>x.camp==="正"),demonic=aliveSects().filter(x=>x.camp==="魔");
+if(righteous.length>=3&&demonic.length>=2){
+S.nextCampWar=S.tick+randi(96,180);S.campWarUntil=S.tick+24;
+log(`【仙界大戰】正魔兩道全面開戰！正道 ${righteous.length} 宗結盟討魔，魔教 ${demonic.length} 宗迎戰，天下血雨腥風！`,"big");
+for(const a of righteous)for(const b of righteous)
+if(a.id<b.id&&getRel(a.id,b.id).status==="peace"&&Math.random()<.7)setRel(a.id,b.id,"ally");
+for(const a of demonic)for(const b of demonic)
+if(a.id<b.id&&getRel(a.id,b.id).status==="peace"&&Math.random()<.5)setRel(a.id,b.id,"ally");
+for(const a of righteous)for(const b of demonic)
+if(getRel(a.id,b.id).status!=="war"&&Math.random()<.55)setRel(a.id,b.id,"war");
+}else S.nextCampWar=S.tick+36;
+}
+rogueTick();
+cityTick();
+if(Math.random()<.4)randomEvent();
+checkEnd();
+if(S.tick%5===0)saveGame();
+}
+
+/* ============ 存檔 ============ */
+const SAVE_KEY="tiandao-save-v1";
+const storage={
+get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+function saveGame(){
+if(!S||!S.started)return;
+try{
+const{_geo,...rest}=S;const data={...rest,cells:S.cells.map(c=>[c.t,c.o,c.r]),log:S.log.slice(0,80)};
+storage.set(SAVE_KEY,JSON.stringify(data));
+$("saveHint").textContent="已自動存檔";
+}catch(e){/* 忽略 */}
+}
+function loadGame(){
+try{
+const raw=storage.get(SAVE_KEY);if(!raw)return false;
+const d=JSON.parse(raw);
+d.cells=d.cells.map(a=>({t:a[0],o:a[1],r:a[2]}));
+S=d;S.paused=false;S.sects.forEach(x=>{if(x.fleet===undefined)x.fleet=10});if(!S.cities)S.cities=genCities(S.seed||1);
+S.sects.forEach(x=>{if(/叛軍/.test(x.name))x.name=x.name.replace(/(叛軍)+/g,"").replace(/(仙朝)$/,"")+"宗"});
+S.sects.forEach(x=>{if(!x.camp)x.camp=initialCamp(x.name);if(x.wanted===undefined)x.wanted=0;if(!x.famous)x.famous=genFamous(x)});
+if(!S.rogues)S.rogues=genRogues(S.seed||1);
+if(!S.secretRealms||!S.secretRealms.length)S.secretRealms=genSecretRealms(S.seed||1); // 舊存檔補生成秘境
+S.sects.forEach(ensureSectFields);
+log("讀取存檔，天道推演繼續。");
+renderAll();return true;
+}catch(e){return false}
+}
+
+/* ============ 渲染 ============ */
+function drawMap(){
+const cv=$("map"),ctx=cv.getContext("2d");
+S._labels=[];
+ctx.clearRect(0,0,cv.width,cv.height);
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+const c=S.cells[idx(x,y)];
+ctx.fillStyle=TERRAIN[c.t].color;
+ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+if(c.o>=0){
+const s=sectById(c.o);
+if(s){ctx.globalAlpha=S.view==="faction"?.62:.30;ctx.fillStyle=s.color;
+ctx.fillRect(x*CELL,y*CELL,CELL,CELL);ctx.globalAlpha=1}
+}
+}
+/* 邊界 */
+ctx.lineWidth=1;
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+const c=S.cells[idx(x,y)];if(c.o<0)continue;
+const sel=c.o===S.selectedId;
+ctx.strokeStyle=sel?"rgba(255,240,180,.95)":"rgba(10,10,20,.55)";
+ctx.lineWidth=sel?1.6:1;
+ctx.beginPath();
+if(x+1>=W||S.cells[idx(x+1,y)].o!==c.o){ctx.moveTo((x+1)*CELL,y*CELL);ctx.lineTo((x+1)*CELL,(y+1)*CELL)}
+if(y+1>=H||S.cells[idx(x,y+1)].o!==c.o){ctx.moveTo(x*CELL,(y+1)*CELL);ctx.lineTo((x+1)*CELL,(y+1)*CELL)}
+if(x===0||S.cells[idx(x-1,y)].o!==c.o){ctx.moveTo(x*CELL,y*CELL);ctx.lineTo(x*CELL,(y+1)*CELL)}
+if(y===0||S.cells[idx(x,y-1)].o!==c.o){ctx.moveTo(x*CELL,y*CELL);ctx.lineTo((x+1)*CELL,y*CELL)}
+ctx.stroke();
+}
+/* 地名 */
+if(S.labels){
+ctx.textAlign="center";ctx.font="11px 'Noto Serif TC',serif";
+for(const r of S.regions){
+if(!r.name)continue;
+const min=S.view==="terrain"?14:26;
+if(r.size<min)continue;
+ctx.fillStyle="rgba(0,0,0,.45)";
+ctx.fillText(r.name,r.x*CELL+CELL/2+1,r.y*CELL+CELL/2+4);
+ctx.fillStyle=TERRAIN[r.t].land?"rgba(255,250,230,.82)":"rgba(190,225,255,.85)";
+ctx.fillText(r.name,r.x*CELL+CELL/2,r.y*CELL+CELL/2+3);
+S._labels.push({x:r.x*CELL+CELL/2,y:r.y*CELL+CELL/2,text:r.name,type:"region",ref:r});
+}
+}
+/* 城市與山寨標記：城市屹立不倒，山寨紅標 */
+ctx.textAlign="center";
+for(const city of S.cities||[]){
+const cx=(city.cell%W)*CELL+CELL/2,cy=((city.cell/W)|0)*CELL+CELL/2;
+ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);
+ctx.fillStyle=city.bandit?"#e05252":"#f5e6b8";
+ctx.fillRect(-4,-4,8,8);
+ctx.lineWidth=1.4;ctx.strokeStyle="rgba(20,14,4,.85)";ctx.strokeRect(-4,-4,8,8);
+ctx.restore();
+if(S.labels){
+ctx.font="10px 'Noto Serif TC',serif";
+ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillText(cityDisplayName(city),cx+1,cy+15);
+ctx.fillStyle=city.bandit?"#ffb3b3":"#fff3cf";ctx.fillText(cityDisplayName(city),cx,cy+14);
+S._labels.push({x:cx,y:cy+14,text:cityDisplayName(city),type:"city",ref:city});
+}
+}
+/* 散修：地圖只顯示最強 5 人（圓圈+名稱），其餘在右側散修榜 */
+ctx.textAlign="center";
+const topRogues=[...(S.rogues||[])].sort((a,b)=>roguePower(b)-roguePower(a)).slice(0,5);
+for(const r of topRogues){
+const cx=(r.cell%W)*CELL+CELL/2,cy=((r.cell/W)|0)*CELL+CELL/2;
+ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);
+ctx.fillStyle="rgba(255,255,255,.9)";ctx.fill();
+ctx.lineWidth=2;ctx.strokeStyle=r.realm>=3?"#d4af37":"#7fb2e0";ctx.stroke();
+ctx.font="bold 11px 'Noto Serif TC',serif";
+ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillText(`${r.name}·${REALMS[r.realm]}`,cx+1,cy-10);
+ctx.fillStyle="#ffffff";ctx.fillText(`${r.name}·${REALMS[r.realm]}`,cx,cy-11);
+}
+/* 秘境：7x7 靈氣範圍 + 名稱 */
+for(const realm of S.secretRealms||[]){
+const rx=realm.cell%W,ry=(realm.cell/W)|0;
+ctx.fillStyle="rgba(120,255,220,.13)";
+ctx.fillRect((rx-3)*CELL,(ry-3)*CELL,7*CELL,7*CELL);
+ctx.strokeStyle="rgba(120,255,220,.55)";ctx.lineWidth=1.2;
+ctx.strokeRect((rx-3)*CELL,(ry-3)*CELL,7*CELL,7*CELL);
+const cx=rx*CELL+CELL/2,cy=ry*CELL+CELL/2;
+ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);
+ctx.fillStyle="rgba(160,255,230,.95)";ctx.fill();
+ctx.lineWidth=2;ctx.strokeStyle="#0a7a5c";ctx.stroke();
+ctx.font="bold 12px 'Noto Serif TC',serif";ctx.textAlign="center";
+ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillText(`✨${realm.name}`,cx+1,cy-12);
+ctx.fillStyle="#a8ffe8";ctx.fillText(`✨${realm.name}`,cx,cy-13);
+S._labels.push({x:cx,y:cy-13,text:realm.name,type:"realm",ref:realm});
+}
+/* 玩家散修位置 */
+if(S.playerRogue){
+const cx=(S.playerRogue.cell%W)*CELL+CELL/2,cy=((S.playerRogue.cell/W)|0)*CELL+CELL/2;
+ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);
+ctx.fillStyle="#ffd94d";ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle="#7a4d00";ctx.stroke();
+ctx.font="bold 12px 'Noto Serif TC',serif";ctx.textAlign="center";
+ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillText(`⭐你·${REALMS[S.playerRogue.realm]}`,cx+1,cy-13);
+ctx.fillStyle="#ffe98a";ctx.fillText(`⭐你·${REALMS[S.playerRogue.realm]}`,cx,cy-14);
+}
+/* 山門標記 */
+const counts=territoryCounts();
+ctx.textAlign="center";
+for(const s of aliveSects()){
+const cx=(s.capital%W)*CELL+CELL/2,cy=((s.capital/W)|0)*CELL+CELL/2;
+ctx.beginPath();ctx.arc(cx,cy,s.isDynasty?7:5,0,Math.PI*2);
+ctx.fillStyle=s.isDynasty?"#f0d47a":"#fff8e0";ctx.fill();
+ctx.lineWidth=2;ctx.strokeStyle=s.color;ctx.stroke();
+if((counts[s.id]||0)>=22||s.id===S.selectedId||s.isDynasty){
+ctx.font=`bold ${s.isDynasty?14:12}px 'Noto Serif TC',serif`;
+ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillText(s.name,cx+1,cy-9);
+ctx.fillStyle=s.isDynasty?"#ffe98a":"#ffffff";ctx.fillText(s.name,cx,cy-10);
+S._labels.push({x:cx,y:cy-10,text:s.name,type:"sect",ref:s});
+}
+}
+}
+function stateBadge(s){
+if(!s.alive)return`<span class="badge dead">已滅門</span>`;
+if(isNova(s))return`<span class="badge strong">⭐新星 ${Math.ceil((s.novaUntil-Date.now())/1000)}秒</span>`;
+if(isStrongTimed(s))return`<span class="badge strong">${s.isDynasty?"仙朝·":""}強盛</span>`;
+const cls=s.state==="強盛"?"strong":s.state==="衰落"?"decline":"";
+return`<span class="badge ${cls}">${s.isDynasty?"仙朝·":""}${s.state}</span>`;
+}
+function renderRanking(){
+const counts=territoryCounts();
+const sorted=[...S.sects].sort((a,b)=>(b.alive-a.alive)||warPower(b,counts)-warPower(a,counts));
+$("ranking").innerHTML=sorted.map(s=>`
+<div class="rankrow ${s.id===S.selectedId?"sel":""}" data-sect="${s.id}" style="${s.alive?"":"opacity:.45"}">
+<span class="dot" style="background:${s.color}"></span>
+<span class="nm">${s.id===S.playerId?"👑 ":""}${s.camp==="魔"?"😈":"☯"} ${s.name}</span>
+${stateBadge(s)}
+<span class="stat">戰力 ${Math.round(warPower(s,counts))} · 領地 ${counts[s.id]||0}<br>${REALMS[s.leader.realm]}宗主 · 滅宗 ${s.kills}/5 · ⚓${s.fleet||0} · ⭐${(s.famous||[]).length}</span>
+</div>`).join("");
+document.querySelectorAll(".rankrow").forEach(el=>{
+el.addEventListener("click",()=>{S.selectedId=+el.dataset.sect;renderAll()});
+});
+}
+function discipleBreakdown(s){
+const q=clamp(.12+s.leader.realm*.05,0,.5);
+const high=Math.round(s.disciples*q*.12),mid=Math.round(s.disciples*q*.5);
+const low=Math.round(s.disciples*.55);
+return`煉氣 ${low} · 築基 ${Math.max(0,s.disciples-low-mid-high)} · 結丹 ${mid} · 元嬰以上 ${high}`;
+}
+function renderDetail(){
+const s=sectById(S.selectedId);
+if(!s){$("detail").innerHTML=`<p class="hint">尚未選中宗門。</p>`;return}
+const counts=territoryCounts();
+const rels=aliveSects().filter(o=>o.id!==s.id).map(o=>{
+const r=getRel(s.id,o.id);
+const label=r.status==="war"?"⚔ 交戰":r.status==="ally"?"🤝 同盟":"和平";
+let btns="";
+if(s.id===S.playerId&&s.alive){
+if(r.status==="peace")btns=`<button data-rel="war" data-t="${o.id}">宣戰</button><button data-rel="ally" data-t="${o.id}">結盟</button>`;
+else if(r.status==="ally")btns=`<button data-rel="betray" data-t="${o.id}" class="danger">背叛</button>`;
+else btns=`<button data-rel="peace" data-t="${o.id}">求和</button>`;
+}
+return`<div><span class="dot" style="background:${o.color};display:inline-block;vertical-align:-2px"></span> ${o.name}：${label}${btns}</div>`;
+}).join("");
+$("detail").innerHTML=`
+<div class="row"><span class="dot" style="background:${s.color}"></span>
+<b style="font-size:17px">${s.name}</b>${stateBadge(s)}
+${s.alive&&s.id!==S.playerId?`<button id="takeOverBtn">執掌此宗</button>`:""}
+${s.id===S.playerId?`<button id="spectateBtn">放手觀天道</button>`:""}</div>
+<dl class="kv" style="margin-top:8px">
+<dt>${s.isDynasty?"仙帝":"宗主"}</dt><dd>${s.leader.name}（${REALMS[s.leader.realm]}期，${s.leader.age} 歲）</dd>
+<dt>弟子</dt><dd>${s.disciples} 人<br><span class="hint">${discipleBreakdown(s)}</span></dd>
+<dt>門內階層</dt><dd>宗主 ${s.leader.name} · 長老 ${s.elders} 位${s.elders>=9?"（九大長老齊備，衰落時可能政變）":""} · 親傳弟子 ${Math.max(1,Math.round(s.disciples*.02))} · 內門弟子 ${Math.round(s.disciples*.3)} · 外門弟子 ${Math.max(0,s.disciples-Math.round(s.disciples*.32))}</dd>
+<dt>丹師</dt><dd>🧪 ${s.alchemists||0} 位（每位每年產 ${CONFIG.alchemistIncome} 靈石）</dd>
+<dt>背包</dt><dd>🗡️ 法寶：${(s.bag&&s.bag.artifacts.join("、"))||"無"}（戰力+${Math.min(50,((s.bag&&s.bag.artifacts.length)||0)*10)}%）<br>📜 功法：${(s.bag&&s.bag.techniques.join("、"))||"無"}（修煉+${Math.min(3,(s.bag&&s.bag.techniques.length)||0)*25}%）</dd>
+${s.vassalOf>=0&&sectById(s.vassalOf)?`<dt>附屬</dt><dd>👑 附屬於 ${sectById(s.vassalOf).name}，每年進貢</dd>`:""}
+<dt>海軍</dt><dd>⚓ 艦隊 ${s.fleet||0} 艘（海軍戰力 ${Math.round(navalPower(s))}）${isCoastal(s.id)?"· 沿海宗門，可海外出征":"· 內陸宗門，無出海口"}</dd>
+<dt>領地</dt><dd>${counts[s.id]||0} 格</dd>
+<dt>靈石</dt><dd>${s.stones}</dd>
+<dt>士氣 / 威望</dt><dd>${Math.round(s.morale)} / ${Math.round(s.prestige)}</dd>
+<dt>戰力</dt><dd>基礎 ${Math.round(basePower(s,counts))} × ${stateMult(s).toFixed(2).replace(/\.00$/,"")}（${isNova(s)?"新星":isStrongTimed(s)?"強盛（反殺獎勵）":s.state}） = <b style="color:var(--gold2)">${Math.round(warPower(s,counts))}</b></dd>
+<dt>城市</dt><dd>${(S.cities||[]).filter(c=>S.cells[c.cell].o===s.id&&!c.bandit).map(c=>c.name).join("、")||"無"}${(S.cities||[]).some(c=>S.cells[c.cell].o===s.id&&c.bandit)?`<br><span style="color:#ff9a9a">🏴 境內山寨：${(S.cities||[]).filter(c=>S.cells[c.cell].o===s.id&&c.bandit).map(c=>cityDisplayName(c)+"（寨主"+REALMS[c.bandit.realm]+"）").join("、")}</span>`:""}</dd>
+<dt>陣營</dt><dd>${s.camp==="魔"?"😈 魔教（戰力+50%，人人得而誅之）":"☯ 正道（戰力+60%，略強於魔道，起義少、善結盟）"} · 通緝值 ${Math.round(s.wanted||0)}${s.camp==="正"?"（滿 100 墮入魔道）":""}</dd>
+<dt>名人</dt><dd>${(s.famous||[]).length?(s.famous||[]).map(f=>`${f.name}（${f.title}·${REALMS[f.realm]}）`).join("、"):"無元嬰以上名人"}</dd>
+<dt>滅宗進度</dt><dd>${s.isDynasty?"已立仙朝":`${s.kills} / 5（滅滿五宗立仙朝）`}</dd>
+<dt>立宗</dt><dd>天道 ${s.founded} 年</dd>
+</dl>
+<h2 style="margin-top:12px">外 交</h2>
+<div class="rel">${rels||"天下已無其他宗門。"}</div>`;
+const to=$("takeOverBtn");if(to)to.addEventListener("click",()=>{S.playerId=s.id;S.mode="play";log(`你接掌 ${s.name}，外交與宗門大計由你定奪。`,"big");renderAll()});
+const sp=$("spectateBtn");if(sp)sp.addEventListener("click",()=>{S.playerId=-1;S.mode="spectate";renderAll()});
+document.querySelectorAll("[data-rel]").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const target=sectById(+btn.dataset.t);if(!target)return;
+const act=btn.dataset.rel;
+if(act==="war")declareWar(s,target,"宗主親征");
+else if(act==="ally"){
+if(Math.random()<.65)formAlliance(s,target);
+else log(`${target.name} 婉拒了 ${s.name} 的結盟提議。`);
+}
+else if(act==="betray")betray(s,target);
+else if(act==="peace"){
+if(warPower(s)>warPower(target)*.6||Math.random()<.5){setRel(s.id,target.id,"peace");log(`${s.name} 與 ${target.name} 停戰講和。`,"ally")}
+else log(`${target.name} 拒絕求和，誓要滅了 ${s.name}！`,"war");
+}
+renderAll();
+});
+});
+}
+function renderLog(){
+$("log").innerHTML=S.log.slice(0,90).map(e=>
+`<div class="${e.cls}"><span class="t">${e.y}年${e.m}月</span>${e.msg}</div>`).join("");
+}
+function renderActions(){
+const box=$("actions");
+if(S.playerRogue){
+const p=S.playerRogue;
+$("actionTitle").textContent="散 修 人 生";
+$("actionHint").textContent=`你是散修 ${p.name}（${REALMS[p.realm]}期，修為 ${Math.floor(p.exp)}/${100*(p.realm+1)}，${p.age}歲，靈石 ${p.stones}）。背包法寶：${p.bag.artifacts.join("、")||"無"}；功法：${p.bag.techniques.join("、")||"無"}。`;
+box.innerHTML=`<button data-act="p_cultivate">閉關修煉</button><button data-act="p_wander">遊歷四方</button>
+<button data-act="p_realm">✨ 探秘境</button><button data-act="p_join">拜入腳下宗門</button>
+<button data-act="p_found" ${p.realm>=3&&p.stones>=5000?"":"disabled"}>🏯 開宗立派（結丹+5000靈石）</button>`;
+}
+else if(S.playerSubject){
+const p=S.playerSubject,home=sectById(p.sectId);
+$("actionTitle").textContent="臣 子 人 生";
+$("actionHint").textContent=home&&home.alive?`你在 ${home.name} 為${p.rank} ${p.name}（${REALMS[p.realm]}期，修為 ${Math.floor(p.exp)}/${100*(p.realm+1)}，貢獻 ${p.contribution}，靈石 ${p.stones}）。宗主 ${home.leader.name}（${REALMS[home.leader.realm]}期），長老 ${home.elders} 位。`:`你的宗門已滅門，你流落江湖成為散修。`;
+box.innerHTML=home&&home.alive?`<button data-act="p_cultivate">閉關修煉</button><button data-act="p_mission">執行宗門任務</button>
+<button data-act="p_realm">✨ 探秘境</button><button data-act="p_promote">晉升考核</button>
+<button data-act="p_coup" ${p.rank==="長老"?"":"disabled"}>🏛️ 發動政變奪宗主位</button>
+<button data-act="p_defect">叛出宗門</button>`:`<button data-act="p_torogue">轉為散修</button>`;
+}
+else if(S.playerId>=0){
+const s=sectById(S.playerId);
+$("actionTitle").textContent="宗 門 大 計";
+if(!s||!s.alive){box.innerHTML=`<p class="hint">你的宗門已滅門。</p>`;$("actionHint").textContent="";return}
+$("actionHint").textContent=`執掌 ${s.name}：領地擴張與戰爭由長老代管，你定奪外交（在宗門詳情中宣戰/結盟/背叛）與以下大計。靈石 ${s.stones}。`;
+const cd=k=>Math.max(0,(s.cd[k]||0)-S.tick);
+const btn=(act,label,cost)=>`<button data-act="${act}" ${s.stones<cost||cd(act)>0?"disabled":""}>${label}（${cost}靈石${cd(act)>0?`，冷卻${cd(act)}月`:""}）</button>`;
+box.innerHTML=btn("cultivate","宗主閉關衝境",3000)+btn("recruit","開山門招弟子",2000)
++btn("alchemy","煉丹備戰·戰力+30%",2500)+btn("secret","探上古秘境",1500)+btn("feast","大宴群修·提士氣威望",1200)
++(isCoastal(s.id)?btn("fleet","建造艦隊 +20艘",2400):`<button disabled>建造艦隊（無海岸，無法出海）</button>`)
++((S.cities||[]).some(c=>S.cells[c.cell].o===s.id&&c.bandit)?btn("suppress","出兵剿匪",1500):"");
+}else{
+$("actionTitle").textContent="天 道 干 預";
+$("actionHint").textContent="旁觀推演，亦可偶爾降下天意（作用於隨機宗門）。";
+box.innerHTML=`<button data-act="rain">天降靈雨</button><button data-act="tribulation">天劫降臨</button>
+<button data-act="secretRealm">秘境開啟</button><button data-act="demon">魔氣復甦</button>
+<button data-act="peaceAll">🕊️ 和平統一</button><button data-act="warAll">⚔️ 天下大戰</button>
+<button data-act="allyRandom">🤝 撮合結盟</button><button data-act="genius">🌟 奇才降世</button>
+<button data-act="heavenPunish">⚡ 天罰</button><button data-act="vassal">👑 附屬敕封</button>
+<button data-act="spawnSect">🏯 降下新宗門</button>`;
+}
+box.innerHTML+=`<div style="margin-top:8px"><button id="modExport">📦 匯出模組JSON</button><button id="modImportBtn">📥 匯入模組JSON改數值</button><input type="file" id="modImport" accept=".json,application/json" style="display:none"></div>`;
+box.querySelectorAll("button[data-act]").forEach(b=>b.addEventListener("click",()=>doAction(b.dataset.act)));
+const me=$("modExport");if(me)me.addEventListener("click",()=>{
+const blob=new Blob([JSON.stringify({tiandao_mod:1,config:CONFIG},null,2)],{type:"application/json"});
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="tiandao-mod.json";a.click();
+log("📦 已匯出本地模組文件 tiandao-mod.json，改完數值再匯入即可生效。","big");renderLog();
+});
+const mib=$("modImportBtn"),mi=$("modImport");
+if(mib&&mi){mib.addEventListener("click",()=>mi.click());
+mi.addEventListener("change",()=>{const f=mi.files[0];if(!f)return;f.text().then(txt=>{
+try{const data=JSON.parse(txt);const cfg=data.config||data;let n=0;
+for(const k of Object.keys(CONFIG))if(typeof cfg[k]==="number"&&isFinite(cfg[k])){CONFIG[k]=cfg[k];n++}
+log(`📥 本地模組載入成功，套用 ${n} 項數值（新星×${CONFIG.novaMult}、正道×${CONFIG.righteousMult}、魔教×${CONFIG.demonicMult}…）。`,"big");
+}catch(e){log("📥 模組文件格式錯誤，請確認是 JSON。","bad")}
+renderAll();});});}
+}
+function doAction(act){
+if(act.startsWith("p_")){playerAction(act);renderAll();return}
+const s=S.playerId>=0?sectById(S.playerId):null;
+if(s&&s.alive){
+const costs={cultivate:3000,recruit:2000,alchemy:2500,secret:1500,feast:1200,fleet:2400,suppress:1500};
+const cost=costs[act]||0;
+if(s.stones<cost)return;
+s.stones-=cost;s.cd[act]=S.tick+12;
+if(act==="cultivate"){
+if(s.leader.realm<8&&Math.random()<.4){s.leader.realm++;log(`${s.name} 宗主 ${s.leader.name} 閉關成功，晉升${REALMS[s.leader.realm]}期！`,"big")}
+else{s.leader.age+=10;log(`${s.name} 宗主 ${s.leader.name} 閉關無果，略有所悟。`)}
+}else if(act==="recruit"){const n=randi(300,900);s.disciples+=n;log(`${s.name} 開山門招收弟子 ${n} 人。`)}
+else if(act==="alchemy"){s.buffUntil=S.tick+18;log(`${s.name} 開爐煉丹，全宗戰力提升三成（18 個月）。`)}
+else if(act==="secret"){
+if(Math.random()<.6){const g=randi(4000,12000);s.stones+=g;s.elders+=randi(1,3);log(`${s.name} 探索上古秘境滿載而歸：靈石 ${g}、古寶數件！`,"big")}
+else{const l=randi(100,400);s.disciples=Math.max(60,s.disciples-l);log(`${s.name} 秘境之行遇上古禁制，折損弟子 ${l} 人。`,"bad")}
+}else if(act==="feast"){s.morale=clamp(s.morale+18,5,100);s.prestige+=8;log(`${s.name} 大宴群修，士氣高漲，威望日隆。`)}
+else if(act==="fleet"){s.fleet=(s.fleet||0)+20;log(`⚓ ${s.name} 大造艦船，艦隊增至 ${s.fleet} 艘，可海外出征。`)}
+else if(act==="suppress"){
+const target=(S.cities||[]).find(c=>S.cells[c.cell].o===s.id&&c.bandit);
+if(target){
+if(warPower(s)*rand(.8,1.4)>banditPower(target)){log(`⚔ ${s.name} 出兵剿匪，攻破${cityDisplayName(target)}，${target.name} 重歸治下！`,"ally");target.bandit=null;s.prestige+=5}
+else{s.disciples=Math.max(60,s.disciples-randi(80,250));log(`${s.name} 剿匪失利，${cityDisplayName(target)}山匪據險而守。`,"bad")}
+}
+}
+}else{
+const alive=aliveSects();if(!alive.length)return;
+const t=pick(alive);
+if(act==="rain"){t.buffUntil=S.tick+18;t.disciples+=randi(200,600);log(`天降靈雨於 ${t.name}，靈氣暴漲，弟子修為精進。`,"big")}
+else if(act==="tribulation"){t.disciples=Math.max(60,Math.round(t.disciples*.7));t.morale=clamp(t.morale-20,5,100);log(`九天雷劫劈落 ${t.name} 山門，弟子死傷慘重！`,"bad")}
+else if(act==="secretRealm"){t.stones+=randi(6000,15000);log(`上古秘境在 ${t.name} 境內開啟，機緣無數。`,"big")}
+else if(act==="demon"){t.morale=clamp(t.morale-25,5,100);t.prestige=Math.max(0,t.prestige-15);log(`魔氣侵染 ${t.name}，門人走火入魔者眾。`,"bad")}
+else if(act==="peaceAll"){let n=0;for(const k of Object.keys(S.rel))if(S.rel[k].status==="war"){S.rel[k].status="peace";n++}alive.forEach(x=>x.morale=clamp(x.morale+10,5,100));log(`🕊️ 天道降下和平之光，天下 ${n} 處戰火熄滅，萬宗講和！`,"big")}
+else if(act==="warAll"){let n=0;for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++)if(Math.random()<.45){setRel(alive[i].id,alive[j].id,"war");n++}log(`⚔️ 天道催動殺劫，天下 ${n} 對宗門同時開戰，大爭之世降臨！`,"big")}
+else if(act==="allyRandom"&&alive.length>=2){const a=pick(alive);let b=pick(alive);if(b.id!==a.id){formAlliance(a,b);log(`🤝 天意撮合，${a.name} 與 ${b.name} 結盟。`,"ally")}}
+else if(act==="genius"){const weak=[...alive].sort((a,b)=>warPower(a)-warPower(b))[0];const g={name:leaderName(),realm:4,title:"天降奇才",age:randi(20,60)};(weak.famous=weak.famous||[]).push(g);weak.morale=100;log(`🌟 奇才 ${g.name}（化神期）降世，拜入弱小的 ${weak.name}，該宗氣運暴漲！`,"big")}
+else if(act==="heavenPunish"){const strong=[...alive].sort((a,b)=>warPower(b)-warPower(a))[0];strong.disciples=Math.max(60,Math.round(strong.disciples*.55));strong.stones=Math.round(strong.stones*.5);strong.morale=25;strong.debuffUntil=S.tick+24;if(strong.leader.realm>2)strong.leader.realm--;log(`⚡ 天罰降臨！九天神雷劈落 ${strong.name} 山門，弟子死傷近半、靈石焚毀、宗主重傷跌境！`,"big")}
+else if(act==="vassal"&&alive.length>=2){const sorted=[...alive].sort((a,b)=>warPower(b)-warPower(a));const overlord=sorted[0],vassal=sorted[sorted.length-1];vassal.vassalOf=overlord.id;setRel(overlord.id,vassal.id,"ally");log(`👑 天道敕封：${vassal.name} 附屬於 ${overlord.name}，年年進貢，受其庇護。`,"big")}
+else if(act==="spawnSect"){
+const landCells=[];S.cells.forEach((c,i)=>{if(TERRAIN[c.t].land&&c.o<0)landCells.push(i)});
+const cell=landCells.length?pick(landCells):pick(S.cells.map((c,i)=>i).filter(i=>TERRAIN[S.cells[i].t].land));
+const name=(typeof prompt==="function"&&prompt("新宗門名字（留空隨機）",""))||rebelName(cell,new Set(S.sects.filter(x=>x.alive).map(x=>x.name)));
+const ns=newSect(name,sectColor(randi(0,60),65),cell,{disciples:randi(1500,3000),stones:randi(8000,16000),realm:3});
+ns.famous=genFamous(ns);S.sects.push(ns);
+const cx=cell%W,cy=(cell/W)|0;let seized=0;
+for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!inMap(cx+dx,cy+dy))continue;const i=idx(cx+dx,cy+dy);if(TERRAIN[S.cells[i].t].land){S.cells[i].o=ns.id;seized++}}
+grantNova(ns);S._geo=null;
+log(`🏯 天道降下新宗門「${ns.name}」，佔地 ${seized} 格，新星護體，天下格局再變！`,"big");
+}
+}
+renderAll();
+}
+function playerAction(act){
+const pr=S.playerRogue,ps=S.playerSubject;
+const p=pr||ps;if(!p)return;
+if(act==="p_cultivate"){gainExp(p,randi(18,34),"閉關");log(`🧘 你閉關修煉，修為精進（${REALMS[p.realm]}期 ${Math.floor(p.exp)}/${100*(p.realm+1)}）。`)}
+else if(act==="p_wander"&&pr){
+const land=[];S.cells.forEach((c,i)=>{if(TERRAIN[c.t].land)land.push(i)});
+pr.cell=pick(land);
+const owner=S.cells[pr.cell].o>=0?sectById(S.cells[pr.cell].o):null;
+const realm=inSecretRealmRange(pr.cell);
+log(`🧙 你遊歷至${owner?owner.name+"境內":"無主之地"}${realm?`，正處「${realm.name}」靈氣範圍內，修煉事半功倍`:""}。`);
+if(Math.random()<.35){const g=randi(200,900);pr.stones+=g;log(`你在遊歷途中得靈石 ${g}。`)}
+}
+else if(act==="p_realm"){
+const realm=(S.secretRealms||[])[0]?pick(S.secretRealms):null;
+if(!realm){log("天下暫無秘境。");return}
+if(pr)pr.cell=realm.cell;
+const roll=Math.random();
+if(roll<.35){const name=pick(ARTIFACT_NAMES);if(ps)ensureSectFields(sectById(ps.sectId));const bag=pr?pr.bag:sectById(ps.sectId).bag;
+if(!bag.artifacts.includes(name))bag.artifacts.push(name);
+log(`✨ 你進入「${realm.name}」，得法寶「${name}」！`,"big")}
+else if(roll<.6){const name=pick(TECHNIQUE_NAMES);if(ps)ensureSectFields(sectById(ps.sectId));const bag=pr?pr.bag:sectById(ps.sectId).bag;
+if(!bag.techniques.includes(name))bag.techniques.push(name);
+log(`✨ 你進入「${realm.name}」，得上古功法《${name}》，修煉速度大增！`,"big")}
+else{gainExp(p,randi(30,60),"在秘境中");const g=randi(500,2000);p.stones+=g;log(`✨ 你在「${realm.name}」靈氣中修煉，修為大進，得靈石 ${g}。`,"big")}
+}
+else if(act==="p_join"&&pr){
+const owner=S.cells[pr.cell].o>=0?sectById(S.cells[pr.cell].o):null;
+if(!owner||!owner.alive){log("腳下無宗門可拜，先遊歷到某宗門境內。","bad");return}
+const rank=pr.realm>=3?"長老":pr.realm===2?"親傳弟子":pr.realm===1?"內門弟子":"外門弟子";
+S.playerSubject={sectId:owner.id,name:pr.name,realm:pr.realm,rank,contribution:0,stones:pr.stones,exp:pr.exp,age:pr.age};
+S.playerRogue=null;S.mode="subject";S.selectedId=owner.id;
+if(rank==="長老")owner.elders++;
+log(`🏛️ 你拜入 ${owner.name}，按實力劃為${rank}。`,"big");
+}
+else if(act==="p_found"&&pr){
+if(pr.realm<3||pr.stones<5000)return;
+pr.stones-=5000;
+const name=(typeof prompt==="function"&&prompt("新宗門名字（留空隨機）",""))||rebelName(pr.cell,new Set(S.sects.filter(x=>x.alive).map(x=>x.name)));
+const ns=newSect(name,sectColor(randi(0,60),65),pr.cell,{disciples:randi(1200,2500),stones:pr.stones,realm:pr.realm});
+ns.leader.name=pr.name;ns.bag=pr.bag;ns.famous=genFamous(ns);S.sects.push(ns);
+const cx=pr.cell%W,cy=(pr.cell/W)|0;let seized=0;
+for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){if(!inMap(cx+dx,cy+dy))continue;const i=idx(cx+dx,cy+dy);if(TERRAIN[S.cells[i].t].land){S.cells[i].o=ns.id;seized++}}
+grantNova(ns);S._geo=null;
+S.playerRogue=null;S.mode="play";S.playerId=ns.id;S.selectedId=ns.id;
+log(`🏯 你開宗立派，創「${ns.name}」，佔地 ${seized} 格，新星護體！自此執掌一宗。`,"big");
+}
+else if(act==="p_mission"&&ps){
+const home=sectById(ps.sectId);if(!home)return;
+ps.contribution+=randi(10,30);const g=randi(150,600);ps.stones+=g;home.prestige+=1;
+log(`📜 你完成宗門任務，貢獻 ${ps.contribution}，得靈石 ${g}。`);
+if(Math.random()<.25)gainExp(ps,15,"歷練");
+}
+else if(act==="p_promote"&&ps){
+if(ps.contribution>=100){ps.contribution-=100;gainExp(ps,60,"考核");checkSubjectRank();log("🏛️ 晉升考核通過，長老們對你刮目相看。","big")}
+else log(`貢獻不足（需100，現有${ps.contribution}），先執行任務累積貢獻。`,"bad");
+}
+else if(act==="p_coup"&&ps){
+const home=sectById(ps.sectId);if(!home||ps.rank!=="長老")return;
+const chance=clamp(.35+(ps.realm-home.leader.realm)*.15+(home.morale<50?.2:0)+(home.state==="衰落"?.2:0),.1,.9);
+if(Math.random()<chance){
+const old=home.leader.name;
+home.leader={name:ps.name,realm:ps.realm,age:ps.age};home.morale=clamp(home.morale+20,5,100);
+S.playerSubject=null;S.mode="play";S.playerId=home.id;S.selectedId=home.id;
+log(`🏛️ 政變成功！你推翻宗主 ${old}，登上 ${home.name} 宗主之位，自此執掌一宗！`,"big");
+}else{
+ps.contribution=Math.max(0,ps.contribution-50);home.morale=clamp(home.morale-10,5,100);
+log(`🏛️ 政變失敗！宗主 ${home.leader.name} 早有防備，你被罰俸降貢獻，暫且忍耐。`,"bad");
+}
+}
+else if(act==="p_defect"&&ps){
+const home=sectById(ps.sectId);
+S.playerRogue={name:ps.name,realm:ps.realm,exp:ps.exp,stones:ps.stones,cell:home?home.capital:0,age:ps.age,bag:{artifacts:[],techniques:[]}};
+S.playerSubject=null;S.mode="rogue";
+log(`🧙 你叛出 ${home?home.name:"宗門"}，重入江湖為散修。`,"bad");
+}
+else if(act==="p_torogue"&&ps){
+S.playerRogue={name:ps.name,realm:ps.realm,exp:ps.exp,stones:ps.stones,cell:0,age:ps.age,bag:{artifacts:[],techniques:[]}};
+const land=[];S.cells.forEach((c,i)=>{if(TERRAIN[c.t].land)land.push(i)});S.playerRogue.cell=pick(land);
+S.playerSubject=null;S.mode="rogue";
+log("🧙 你流落江湖，成為散修。");
+}
+}
+function renderAll(){
+if(!S)return;
+const alive=aliveSects();
+const dynasties=alive.filter(s=>s.isDynasty);
+$("dateLine").textContent=S.started
+?`天道 ${S.year} 年 ${S.month} 月 · 存活宗門 ${alive.length}${dynasties.length?` · 仙朝 ${dynasties.map(d=>d.name+"("+d.state+")").join("、")}`:""}`
+:"尚未開天";
+$("pauseBtn").textContent=S.paused?"▶ 繼續":"⏸ 暫停";
+drawMap();renderRanking();renderDetail();renderLog();renderActions();
+const rl=$("rogueList");
+if(rl)rl.innerHTML=[...(S.rogues||[])].sort((a,b)=>roguePower(b)-roguePower(a)).map((r,i)=>
+`<div class="rankrow"><span class="nm">${i<5?"🧙":""} ${r.name}</span><span class="badge">${REALMS[r.realm]}</span><span class="stat">${Math.round(r.age)}歲</span></div>`).join("")||`<p class="hint">天下暫無散修。</p>`;
+}
+
+/* ============ 互動 ============ */
+let chosenMode="spectate";
+$("sectCount").addEventListener("input",e=>{$("sectCountVal").textContent=e.target.value+" 宗"});
+$("modeSpectate").addEventListener("click",()=>{chosenMode="spectate";$("modeSpectate").classList.add("on");$("modePlay").classList.remove("on")});
+const modeBtns={spectate:"modeSpectate",play:"modePlay",rogue:"modeRogue",subject:"modeSubject"};
+for(const[m,id]of Object.entries(modeBtns))$(id).addEventListener("click",()=>{chosenMode=m;for(const id2 of Object.values(modeBtns))$(id2).classList.toggle("on",id2===id)});
+$("startBtn").addEventListener("click",()=>{
+const n=clamp(parseInt($("sectCount").value)||12,5,25);
+const seedTxt=$("seedInput").value.trim();
+const seed=seedTxt?([...seedTxt].reduce((a,c)=>a*31+c.charCodeAt(0),7)>>>0):Math.floor(Math.random()*1e9);
+newGame(n,seed,chosenMode);
+$("setupPanel").scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("continueBtn").addEventListener("click",()=>{if(loadGame())$("setupPanel").style.display="none"});
+$("newBtn").addEventListener("click",()=>{$("setupPanel").style.display="";window.scrollTo({top:0,behavior:"smooth"})});
+$("pauseBtn").addEventListener("click",()=>{S.paused=!S.paused;renderAll()});
+$("stepBtn").addEventListener("click",()=>{tickMonth();renderAll()});
+document.querySelectorAll(".speedBtn").forEach(b=>b.addEventListener("click",()=>{
+S.speed=+b.dataset.speed;
+document.querySelectorAll(".speedBtn").forEach(x=>x.classList.toggle("on",x===b));
+}));
+$("viewFaction").addEventListener("click",()=>{S.view="faction";$("viewFaction").classList.add("on");$("viewTerrain").classList.remove("on");drawMap()});
+$("viewTerrain").addEventListener("click",()=>{S.view="terrain";$("viewTerrain").classList.add("on");$("viewFaction").classList.remove("on");drawMap()});
+$("labelBtn").addEventListener("click",()=>{S.labels=!S.labels;$("labelBtn").classList.toggle("on",S.labels);drawMap()});
+$("map").addEventListener("click",e=>{
+if(!S)return;
+const rect=e.target.getBoundingClientRect();
+/* 命名系統：點擊地圖上的字串即可改名 */
+const px=(e.clientX-rect.left)/rect.width*$("map").width;
+const py=(e.clientY-rect.top)/rect.height*$("map").height;
+const hit=[...(S._labels||[])].reverse().find(l=>Math.abs(px-l.x)<Math.max(26,l.text.length*7)&&Math.abs(py-l.y)<11); // 後畫的標籤在上層，優先命中
+if(hit&&typeof prompt==="function"){
+const typeName={sect:"宗門",city:"城市",region:"地名",realm:"秘境"}[hit.type];
+const nn=prompt(`為${typeName}「${hit.text}」改名（留空取消）`,hit.text);
+if(nn&&nn.trim()&&nn.trim()!==hit.text){
+const old=hit.ref.name;hit.ref.name=nn.trim();
+log(`✏️ 天道改名：${typeName}「${old}」更名為「${hit.ref.name}」。`,"big");
+renderAll();
+}
+return;
+}
+const x=Math.floor((e.clientX-rect.left)/rect.width*W);
+const y=Math.floor((e.clientY-rect.top)/rect.height*H);
+if(!inMap(x,y))return;
+const c=S.cells[idx(x,y)],region=S.regions[c.r];
+const owner=c.o>=0?sectById(c.o):null;
+$("cellInfo").innerHTML=`<b>${region&&region.name?region.name:TERRAIN[c.t].name}</b> · 地形 ${TERRAIN[c.t].name} · 靈氣 ${TERRAIN[c.t].qi} · 歸屬 ${owner?`<b>${owner.name}</b>${idx(x,y)===owner.capital?"（山門所在）":""}`:(TERRAIN[c.t].land?"無主之地（散修盤踞）":"汪洋大海")}`;
+const realmHere=inSecretRealmRange(idx(x,y));
+if(realmHere)$("cellInfo").innerHTML+=` · ✨ <b>${realmHere.name}</b>（7×7 範圍靈氣充裕，進入可提升實力、得法寶功法）`;
+const city=(S.cities||[]).find(c=>c.cell===idx(x,y));
+if(city)$("cellInfo").innerHTML+=city.bandit?` · 🏴 <b>${cityDisplayName(city)}</b>，寨主 ${city.bandit.leader}（${REALMS[city.bandit.realm]}期，匪眾 ${city.bandit.garrison}）`:` · 🏙 <b>${city.name}</b>（繁榮 ${city.prosperity}）`;
+if(owner){S.selectedId=owner.id;renderRanking();renderDetail();drawMap()}
+});
+$("legend").innerHTML=Object.values(TERRAIN).map(t=>
+`<span><i style="background:${t.color}"></i>${t.name}</span>`).join("");
+
+/* 主循環 */
+let lastLoopAt=Date.now();
+setInterval(()=>{
+const now=Date.now(),dt=now-lastLoopAt;lastLoopAt=now;
+if(!S||!S.started)return;
+if(S.paused){for(const s of S.sects){if(s.novaUntil)s.novaUntil+=dt;if(s.strongUntil)s.strongUntil+=dt;if(s.counterDebuffUntil)s.counterDebuffUntil+=dt}return} // 暫停凍結新星/強盛/壓制倒數
+for(let i=0;i<S.speed;i++)tickMonth();
+renderAll();
+},450);
+
+/* 初始預覽 + 存檔按鈕 */
+(function init(){
+if(storage.get(SAVE_KEY)&&loadGame()){
+log("已自動讀取上次存檔，繼續推演。想重開可在上方調整宗門數後按「開天辟地」。","big");
+renderAll();
+}else{
+newGame(16,Math.floor(Math.random()*1e9),"spectate");
+log("天道已自動開局推演中。可在上方改宗門數（5～25）或模式後按「開天辟地」重開。","big");
+renderAll();
+}
+})();
+
+/* 測試掛鉤 */
+window.TIANDAO={newGame,tickMonth,state:()=>S,ascendDynasty,enterDecline,destroySect,warPower,basePower,aliveSects,territoryCounts,neighborsOf,isCoastal,coastalCellsOf,navalPower,battlePair,amphibiousAssault,splitSect,betray,cityTick,banditAscend,banditPower,declareWar,isNova,monthlySystems,doAction,CONFIG};
+</script>
+</body>
+</html>
